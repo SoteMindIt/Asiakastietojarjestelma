@@ -8,11 +8,13 @@ import static org.mockito.Mockito.when;
 
 import fi.sotemindit.astori.model.Tapahtuma;
 import fi.sotemindit.astori.model.Tarjous;
+import fi.sotemindit.astori.model.Tehtava;
 import fi.sotemindit.astori.repository.AsiakasRepository;
 import fi.sotemindit.astori.repository.MuistiinpanoRepository;
 import fi.sotemindit.astori.repository.TapahtumaRepository;
 import fi.sotemindit.astori.repository.TapahtumaTyyppiRepository;
 import fi.sotemindit.astori.repository.TarjousRepository;
+import fi.sotemindit.astori.repository.TehtavaRepository;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -46,6 +48,9 @@ class DashboardControllerTest {
 	private MuistiinpanoRepository muistiinpanoRepository;
 
 	@Mock
+	private TehtavaRepository tehtavaRepository;
+
+	@Mock
 	private HttpSession session;
 
 	private DashboardController controller;
@@ -58,6 +63,7 @@ class DashboardControllerTest {
 		ReflectionTestUtils.setField(controller, "tarjousRepository", tarjousRepository);
 		ReflectionTestUtils.setField(controller, "tapahtumaTyyppiRepository", tapahtumaTyyppiRepository);
 		ReflectionTestUtils.setField(controller, "muistiinpanoRepository", muistiinpanoRepository);
+		ReflectionTestUtils.setField(controller, "tehtavaRepository", tehtavaRepository);
 		when(session.getAttribute("kirjautunutKayttaja")).thenReturn("admin");
 	}
 
@@ -69,6 +75,8 @@ class DashboardControllerTest {
 				.thenReturn(tarjoukset);
 		when(tarjousRepository.countAvoimetKayttajalle(eq("admin"), any()))
 				.thenReturn((long) tarjoukset.size());
+		when(tehtavaRepository.findAvoimetKayttajalle("admin"))
+				.thenReturn(List.of(new Tehtava()));
 		when(tapahtumaRepository.findByKayttajaKayttajatunnusAndAjankohtaBetweenOrderByAjankohtaAsc(
 				eq("admin"), any(LocalDateTime.class), any(LocalDateTime.class), eq(PageRequest.of(1, 5))))
 				.thenReturn(new PageImpl<>(tapahtumat, PageRequest.of(1, 5), 11));

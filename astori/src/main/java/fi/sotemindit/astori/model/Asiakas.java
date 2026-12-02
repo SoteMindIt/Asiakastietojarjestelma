@@ -95,6 +95,9 @@ public class Asiakas {
 	private java.util.List<Kirjaus> kirjaukset = new java.util.ArrayList<>();
 
 	@OneToMany(mappedBy = "asiakas", cascade = CascadeType.ALL, orphanRemoval = true)
+	private java.util.List<Tehtava> tehtavat = new java.util.ArrayList<>();
+
+	@OneToMany(mappedBy = "asiakas", cascade = CascadeType.ALL, orphanRemoval = true)
 	private java.util.List<Tarjous> tarjoukset = new java.util.ArrayList<>();
 
 	@OneToMany(mappedBy = "asiakas", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -341,6 +344,14 @@ public class Asiakas {
 
 	public void setKirjaukset(java.util.List<Kirjaus> kirjaukset) {
 		this.kirjaukset = kirjaukset;
+	}
+
+	public java.util.List<Tehtava> getTehtavat() {
+		return tehtavat;
+	}
+
+	public void setTehtavat(java.util.List<Tehtava> tehtavat) {
+		this.tehtavat = tehtavat;
 	}
 
 	public java.util.List<Tarjous> getTarjoukset() {

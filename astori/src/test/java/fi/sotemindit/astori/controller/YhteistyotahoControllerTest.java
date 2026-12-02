@@ -11,6 +11,7 @@ import fi.sotemindit.astori.model.Yhteistyotaho;
 import fi.sotemindit.astori.repository.LokiRepository;
 import fi.sotemindit.astori.repository.YhteistyotahoRepository;
 import jakarta.servlet.http.HttpSession;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,5 +71,39 @@ class YhteistyotahoControllerTest {
 		assertNull(tallennettu.getSahkoposti());
 		assertNull(tallennettu.getRooli());
 		assertNull(tallennettu.getSelite());
+	}
+
+	@Test
+	void updatesExistingPartnerDetails() {
+		Yhteistyotaho yhteistyotaho = new Yhteistyotaho();
+		yhteistyotaho.setId(12L);
+		yhteistyotaho.setNimi("Vanha nimi");
+		when(yhteistyotahoRepository.findById(12L)).thenReturn(Optional.of(yhteistyotaho));
+
+		String result = controller.muokkaaYhteistyotaho(12L, " Uusi nimi ", " 040 555 ",
+				" uusi@example.fi ", " Uusi rooli ", " Uusi selite ", session);
+
+		assertEquals("redirect:/yhteistyotahot?success=updated", result);
+		assertEquals("Uusi nimi", yhteistyotaho.getNimi());
+		assertEquals("040 555", yhteistyotaho.getPuhelin());
+		assertEquals("uusi@example.fi", yhteistyotaho.getSahkoposti());
+		assertEquals("Uusi rooli", yhteistyotaho.getRooli());
+		assertEquals("Uusi selite", yhteistyotaho.getSelite());
+		verify(yhteistyotahoRepository).save(yhteistyotaho);
+		verify(lokiRepository).save(any(Loki.class));
+	}
+
+	@Test
+	void deletesExistingPartner() {
+		Yhteistyotaho yhteistyotaho = new Yhteistyotaho();
+		yhteistyotaho.setId(12L);
+		yhteistyotaho.setNimi("Poistettava");
+		when(yhteistyotahoRepository.findById(12L)).thenReturn(Optional.of(yhteistyotaho));
+
+		String result = controller.poistaYhteistyotaho(12L, session);
+
+		assertEquals("redirect:/yhteistyotahot?success=deleted", result);
+		verify(yhteistyotahoRepository).delete(yhteistyotaho);
+		verify(lokiRepository).save(any(Loki.class));
 	}
 }

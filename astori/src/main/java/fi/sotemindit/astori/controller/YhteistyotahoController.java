@@ -8,10 +8,14 @@ import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @Controller
 public class YhteistyotahoController {
@@ -59,6 +63,55 @@ public class YhteistyotahoController {
 				"Lisätty yhteistyötaho '" + yhteistyotaho.getNimi() + "'."));
 
 		return "redirect:/yhteistyotahot?success=created";
+	}
+
+	@Transactional
+	@PostMapping("/yhteistyotahot/{id}/muokkaa")
+	public String muokkaaYhteistyotaho(@PathVariable Long id, @RequestParam String nimi,
+			@RequestParam(required = false, defaultValue = "") String puhelin,
+			@RequestParam(required = false, defaultValue = "") String sahkoposti,
+			@RequestParam(required = false, defaultValue = "") String rooli,
+			@RequestParam(required = false, defaultValue = "") String selite,
+			HttpSession session) {
+		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
+		if (istuntoTunnus == null) {
+			return "redirect:/login";
+		}
+		if (nimi == null || nimi.isBlank()) {
+			return "redirect:/yhteistyotahot?error=nimi";
+		}
+
+		Yhteistyotaho yhteistyotaho = haeYhteistyotaho(id);
+		yhteistyotaho.setNimi(nimi.trim());
+		yhteistyotaho.setPuhelin(normalisoiValinnainen(puhelin));
+		yhteistyotaho.setSahkoposti(normalisoiValinnainen(sahkoposti));
+		yhteistyotaho.setRooli(normalisoiValinnainen(rooli));
+		yhteistyotaho.setSelite(normalisoiValinnainen(selite));
+		yhteistyotahoRepository.save(yhteistyotaho);
+		lokiRepository.save(new Loki(istuntoTunnus, "MUOKKAUS",
+				"Muokattu yhteistyötahoa '" + yhteistyotaho.getNimi() + "' (ID: " + id + ")."));
+
+		return "redirect:/yhteistyotahot?success=updated";
+	}
+
+	@Transactional
+	@PostMapping("/yhteistyotahot/{id}/poista")
+	public String poistaYhteistyotaho(@PathVariable Long id, HttpSession session) {
+		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
+		if (istuntoTunnus == null) {
+			return "redirect:/login";
+		}
+
+		Yhteistyotaho yhteistyotaho = haeYhteistyotaho(id);
+		yhteistyotahoRepository.delete(yhteistyotaho);
+		lokiRepository.save(new Loki(istuntoTunnus, "POISTO",
+				"Poistettu yhteistyötaho '" + yhteistyotaho.getNimi() + "' (ID: " + id + ")."));
+		return "redirect:/yhteistyotahot?success=deleted";
+	}
+
+	private Yhteistyotaho haeYhteistyotaho(Long id) {
+		return yhteistyotahoRepository.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Yhteistyötahoa ei löytynyt."));
 	}
 
 	private String normalisoiValinnainen(String arvo) {

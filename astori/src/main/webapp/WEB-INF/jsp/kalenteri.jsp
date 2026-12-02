@@ -375,6 +375,15 @@ body {
 				data-tyyppi-id="${t.tyyppi != null ? t.tyyppi.id : ''}"
 				data-asiakas-id="${t.asiakas != null ? t.asiakas.id : ''}"></div>
 		</c:forEach>
+		<c:forEach var="tehtava" items="${avoimetTehtavat}">
+			<div class="tehtava-alkio"
+				data-id="tehtava-${tehtava.id}"
+				data-otsikko="${fn:escapeXml(tehtava.otsikko)}"
+				data-kuvaus="${fn:escapeXml(tehtava.kuvaus)}"
+				data-asiakas-id="${tehtava.asiakas.id}"
+				data-asiakas-nimi="${fn:escapeXml(tehtava.asiakas.nimi)}"
+				data-maarapaiva="${tehtava.maarapaiva}"></div>
+		</c:forEach>
 	</div>
 
 	<!-- BOOTSTRAP 5 SCRIPT-TUKI -->
@@ -411,6 +420,28 @@ body {
 					}
 				});
 			});
+			document.querySelectorAll('.tehtava-alkio').forEach(function(el) {
+				var otsikko = 'Tehtävä: ' + el.getAttribute('data-otsikko');
+				var asiakasId = el.getAttribute('data-asiakas-id');
+				valmiitTapahtumat.push({
+					id : el.getAttribute('data-id'),
+					title : otsikko,
+					start : el.getAttribute('data-maarapaiva'),
+					allDay : true,
+					color : '#dc3545',
+					extendedProps : {
+						description : el.getAttribute('data-kuvaus'),
+						alkuperainenOtsikko : el.getAttribute('data-otsikko'),
+						tyypinNimi : 'Tehtävä',
+						tyyppiId : '',
+						asiakasNimi : el.getAttribute('data-asiakas-nimi') || 'Ei kytketty',
+						asiakasId : asiakasId,
+						ajankohtaRaw : '',
+						loppuaikaRaw : '',
+						tehtava : true
+					}
+				});
+			});
 
 			/* 2. Alustetaan FullCalendar 6 */
 			var calendarEl = document.getElementById('calendar');
@@ -434,6 +465,12 @@ body {
 					eventClick : function(info) {
 						var event = info.event;
 						var props = event.extendedProps;
+
+						if (props.tehtava === true) {
+							info.jsEvent.preventDefault();
+							window.location.href = '${pageContext.request.contextPath}/asiakas/' + props.asiakasId;
+							return;
+						}
 
 						var form = document.getElementById('muokkaaTapahtumaForm');
 						if (form) {

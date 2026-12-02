@@ -32,6 +32,12 @@
 		<c:if test="${param.success == 'created'}">
 			<div class="alert alert-success" role="status">Yhteistyötaho lisätty.</div>
 		</c:if>
+		<c:if test="${param.success == 'updated'}">
+			<div class="alert alert-success" role="status">Yhteistyötahon tiedot päivitetty.</div>
+		</c:if>
+		<c:if test="${param.success == 'deleted'}">
+			<div class="alert alert-success" role="status">Yhteistyötaho poistettu.</div>
+		</c:if>
 		<c:if test="${param.error == 'nimi'}">
 			<div class="alert alert-danger" role="alert">Nimi on pakollinen.</div>
 		</c:if>
@@ -56,6 +62,7 @@
 						<th>Sähköposti</th>
 						<th>Rooli</th>
 						<th>Selite</th>
+						<th class="text-end">Toiminnot</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -66,11 +73,26 @@
 							<td><c:out value="${yhteistyotaho.sahkoposti}" /></td>
 							<td><c:out value="${yhteistyotaho.rooli}" /></td>
 							<td><c:out value="${yhteistyotaho.selite}" /></td>
+							<td class="text-end text-nowrap">
+								<button type="button" class="btn btn-sm btn-outline-primary"
+									data-bs-toggle="modal" data-bs-target="#muokkaaYhteistyotahoModal"
+									data-id="${yhteistyotaho.id}"
+									data-nimi="<c:out value='${yhteistyotaho.nimi}'/>"
+									data-puhelin="<c:out value='${yhteistyotaho.puhelin}'/>"
+									data-sahkoposti="<c:out value='${yhteistyotaho.sahkoposti}'/>"
+									data-rooli="<c:out value='${yhteistyotaho.rooli}'/>"
+									data-selite="<c:out value='${yhteistyotaho.selite}'/>">Muokkaa</button>
+								<form class="d-inline" method="post"
+									action="${pageContext.request.contextPath}/yhteistyotahot/${yhteistyotaho.id}/poista"
+									onsubmit="return confirm('Haluatko varmasti poistaa tämän yhteistyötahon?');">
+									<button type="submit" class="btn btn-sm btn-outline-danger">Poista</button>
+								</form>
+							</td>
 						</tr>
 					</c:forEach>
 					<c:if test="${empty yhteistyotahot}">
 						<tr>
-							<td colspan="5" class="text-center text-muted py-4">
+							<td colspan="6" class="text-center text-muted py-4">
 								Yhteistyötahoja ei ole vielä lisätty.
 							</td>
 						</tr>
@@ -122,6 +144,62 @@
 		</div>
 	</div>
 
+	<div class="modal fade" id="muokkaaYhteistyotahoModal" tabindex="-1"
+		aria-labelledby="muokkaaYhteistyotahoModalLabel" aria-hidden="true">
+		<div class="modal-dialog modal-dialog-centered modal-lg">
+			<div class="modal-content border-0 shadow-lg">
+				<form id="muokkaaYhteistyotahoForm" method="post" action="">
+					<div class="modal-header bg-primary text-white">
+						<h2 class="modal-title fs-5 fw-bold" id="muokkaaYhteistyotahoModalLabel">Muokkaa yhteistyötahoa</h2>
+						<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Sulje"></button>
+					</div>
+					<div class="modal-body p-4">
+						<div class="mb-3">
+							<label class="form-label fw-semibold" for="muokkaaYhteistyotahoNimi">Nimi *</label>
+							<input class="form-control" id="muokkaaYhteistyotahoNimi" name="nimi" type="text" required>
+						</div>
+						<div class="row g-3">
+							<div class="col-md-6">
+								<label class="form-label fw-semibold" for="muokkaaYhteistyotahoPuhelin">Puhelinnumero</label>
+								<input class="form-control" id="muokkaaYhteistyotahoPuhelin" name="puhelin" type="tel">
+							</div>
+							<div class="col-md-6">
+								<label class="form-label fw-semibold" for="muokkaaYhteistyotahoSahkoposti">Sähköpostiosoite</label>
+								<input class="form-control" id="muokkaaYhteistyotahoSahkoposti" name="sahkoposti" type="email">
+							</div>
+							<div class="col-12">
+								<label class="form-label fw-semibold" for="muokkaaYhteistyotahoRooli">Rooli</label>
+								<input class="form-control" id="muokkaaYhteistyotahoRooli" name="rooli" type="text">
+							</div>
+							<div class="col-12">
+								<label class="form-label fw-semibold" for="muokkaaYhteistyotahoSelite">Selite</label>
+								<textarea class="form-control" id="muokkaaYhteistyotahoSelite" name="selite" rows="3"></textarea>
+							</div>
+						</div>
+					</div>
+					<div class="modal-footer bg-light">
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Peruuta</button>
+						<button type="submit" class="btn btn-primary fw-bold">Tallenna muutokset</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+
 	<script src="${pageContext.request.contextPath}/resources/bootstrap.bundle.min.js"></script>
+	<script>
+		document.querySelectorAll('[data-bs-target="#muokkaaYhteistyotahoModal"]').forEach(function (painike) {
+			painike.addEventListener('click', function () {
+				var id = this.getAttribute('data-id');
+				var form = document.getElementById('muokkaaYhteistyotahoForm');
+				form.action = '${pageContext.request.contextPath}/yhteistyotahot/' + id + '/muokkaa';
+				document.getElementById('muokkaaYhteistyotahoNimi').value = this.getAttribute('data-nimi') || '';
+				document.getElementById('muokkaaYhteistyotahoPuhelin').value = this.getAttribute('data-puhelin') || '';
+				document.getElementById('muokkaaYhteistyotahoSahkoposti').value = this.getAttribute('data-sahkoposti') || '';
+				document.getElementById('muokkaaYhteistyotahoRooli').value = this.getAttribute('data-rooli') || '';
+				document.getElementById('muokkaaYhteistyotahoSelite').value = this.getAttribute('data-selite') || '';
+			});
+		});
+	</script>
 </body>
 </html>

@@ -210,7 +210,10 @@
 								aria-labelledby="kirjaukset-tab">
 
 								<div class="d-flex justify-content-between align-items-center mb-3">
+									<div>
 										<h5 class="text-secondary mb-0 small fw-bold">Asiakaskohtaiset päiväkirjaukset aikajärjestyksessä, uusin ensin</h5>
+										<small class="text-muted">Kirjauksia aikavälillä <c:out value="${alkuPvm}" />–<c:out value="${loppuPvm}" />: ${kirjauksiaYhteensa} kpl</small>
+									</div>
 									<c:if test="${kaytossaOletus30Pv}">
 										<span
 											class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-1 rounded-pill small fw-bold">

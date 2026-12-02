@@ -17,6 +17,7 @@ import fi.sotemindit.astori.repository.AsiakasRepository;
 import fi.sotemindit.astori.repository.TapahtumaRepository;
 import fi.sotemindit.astori.repository.TarjousRepository;
 import fi.sotemindit.astori.repository.TapahtumaTyyppiRepository;
+import fi.sotemindit.astori.repository.TehtavaRepository;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -36,6 +37,9 @@ public class DashboardController {
 
 	@Autowired
 	private fi.sotemindit.astori.repository.MuistiinpanoRepository muistiinpanoRepository;
+
+	@Autowired
+	private TehtavaRepository tehtavaRepository;
 
 	@GetMapping("/")
 	public String naytaEtusivu(HttpSession session, Model model,
@@ -57,9 +61,6 @@ public class DashboardController {
 		java.time.LocalDateTime tamanPaivanAlku = java.time.LocalDate.now(suomenAika).atStartOfDay();
 		java.time.LocalDateTime tamanPaivanLoppu = java.time.LocalDate.now(suomenAika).atTime(23, 59, 59);
 
-		long tehtavatLaskuri = tapahtumaRepository.countByKayttajaKayttajatunnusAndAjankohtaBetween(istuntoTunnus,
-				tamanPaivanAlku, tamanPaivanLoppu);
-
 		// 3. Haetaan tulevat kalenterimerkinnät etusivun koosteeseen
 		java.time.LocalDateTime nyt = java.time.LocalDateTime.now();
 		java.time.LocalDateTime tapahtumaRajauksenLoppu = nyt.plusDays(30);
@@ -67,6 +68,9 @@ public class DashboardController {
 		Page<Tapahtuma> tulevatTapahtumat = tapahtumaRepository
 				.findByKayttajaKayttajatunnusAndAjankohtaBetweenOrderByAjankohtaAsc(istuntoTunnus, nyt,
 						tapahtumaRajauksenLoppu, tapahtumaPageable);
+		java.util.List<fi.sotemindit.astori.model.Tehtava> avoimetTehtavat =
+				tehtavaRepository.findAvoimetKayttajalle(istuntoTunnus);
+		long tehtavatLaskuri = avoimetTehtavat.size();
 
 		// 4. Viedään laskurit ja tapahtumat näkymälle
 		model.addAttribute("asiakkaatLaskuri", asiakkaatLaskuri);
@@ -74,6 +78,7 @@ public class DashboardController {
 		model.addAttribute("avoimetTarjoukset", avoimetTarjoukset);
 		model.addAttribute("tehtavatLaskuri", tehtavatLaskuri);
 		model.addAttribute("tulevatTapahtumat", tulevatTapahtumat.getContent());
+		model.addAttribute("avoimetTehtavat", avoimetTehtavat);
 		model.addAttribute("tapahtumaSivu", tapahtumaPageable.getPageNumber());
 		model.addAttribute("tapahtumaSivuja", tulevatTapahtumat.getTotalPages());
 

@@ -20,6 +20,7 @@ import fi.sotemindit.astori.repository.TapahtumaRepository;
 import fi.sotemindit.astori.repository.TapahtumaTyyppiRepository;
 import fi.sotemindit.astori.repository.KayttajaRepository;
 import fi.sotemindit.astori.repository.LokiRepository;
+import fi.sotemindit.astori.repository.TehtavaRepository;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -39,6 +40,9 @@ public class KalenteriController {
 	
 	@Autowired
 	private TapahtumaTyyppiRepository tapahtumaTyyppiRepository;
+
+	@Autowired
+	private TehtavaRepository tehtavaRepository;
 	
 	// 📅 1. REITTI: Näyttää kalenterin ja suorittaa dynaamisen haun suodattimilla
 	@GetMapping("/kalenteri")
@@ -74,6 +78,7 @@ public class KalenteriController {
 				istuntoTunnus, asiakasId, tyyppi, alkuPvm, loppuPvm
 		);
 		model.addAttribute("tapahtumat", tapahtumat);
+		model.addAttribute("avoimetTehtavat", tehtavaRepository.findAvoimetKayttajalle(istuntoTunnus));
 
 		model.addAttribute("kaikkiAsiakkaat", asiakasRepository.findAll());
 		model.addAttribute("tapahtumaTyypit", tapahtumaTyyppiRepository.findAll());

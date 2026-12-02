@@ -49,9 +49,6 @@ public class KirjaustyyppiMigration implements ApplicationRunner {
             }
         }
 
-        Kirjaustyyppi uusiTyyppi = new Kirjaustyyppi();
-        uusiTyyppi.setNimi("Yleinen");
-        uusiTyyppi.setVari("#6c757d");
-        return kirjaustyyppiRepository.save(uusiTyyppi);
+        return null;
     }
 }

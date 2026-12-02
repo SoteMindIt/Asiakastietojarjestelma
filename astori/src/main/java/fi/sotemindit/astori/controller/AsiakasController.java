@@ -42,6 +42,7 @@ import fi.sotemindit.astori.model.Tarjous;
 import fi.sotemindit.astori.model.Tuote;
 import fi.sotemindit.astori.model.Yhteyshenkilo;
 import fi.sotemindit.astori.model.Yritystiedot;
+import fi.sotemindit.astori.model.Tehtava;
 import fi.sotemindit.astori.repository.AsiakasRepository;
 import fi.sotemindit.astori.repository.AsiakasTuoteRepository;
 import fi.sotemindit.astori.repository.KayttajaRepository;
@@ -52,6 +53,7 @@ import fi.sotemindit.astori.repository.TuoteRepository;
 import fi.sotemindit.astori.repository.YhteyshenkiloRepository;
 import fi.sotemindit.astori.repository.LokiRepository;
 import fi.sotemindit.astori.repository.YritystiedotRepository;
+import fi.sotemindit.astori.repository.TehtavaRepository;
 import fi.sotemindit.astori.service.SopimusPdfPalvelu;
 
 import com.lowagie.text.DocumentException;
@@ -98,6 +100,9 @@ public class AsiakasController {
 
 	@Autowired
 	private fi.sotemindit.astori.repository.KirjaustyyppiRepository kirjaustyyppiRepository;
+
+	@Autowired
+	private TehtavaRepository tehtavaRepository;
 
 	// 1b. Asiakaslista: haku, sivutus sekä hyvinvointialue- ja tilasuodatus
 		@GetMapping("/asiakkaat")
@@ -261,6 +266,7 @@ public class AsiakasController {
 				.toList();
 		List<Yhteyshenkilo> yhteyshenkilot = yhteyshenkiloRepository.findByAsiakasId(id);
 		List<Kirjaus> kirjaukset = kirjausRepository.findByAsiakasIdOrderByLuontiaikaDesc(id);
+		List<Tehtava> tehtavat = tehtavaRepository.findByAsiakasIdOrderByValmisAscMaarapaivaAscLuontipaivamaaraDesc(id);
 
 		List<Tuote> tuoteLista = tuoteRepository.findAll();
 		List<AsiakasTuote> ostetutTuotteet = asiakasTuoteRepository.findByAsiakasId(id);
@@ -273,6 +279,7 @@ public class AsiakasController {
 		model.addAttribute("sopimukset", sopimukset);
 		model.addAttribute("yhteyshenkilot", yhteyshenkilot);
 		model.addAttribute("kirjaukset", kirjaukset);
+		model.addAttribute("tehtavat", tehtavat);
 		model.addAttribute("ostetutTuotteet", ostetutTuotteet);
 		model.addAttribute("kaikkiTuotteet", tuoteLista);
 		model.addAttribute("tarjoukset", tarjoukset);
@@ -295,6 +302,7 @@ public class AsiakasController {
 				muodostaKayttajanNimi(kirjautunutKayttaja, istuntoTunnus));
 		model.addAttribute("sopimusPaivamaara", LocalDate.now());
 		model.addAttribute("kirjauksenPaivamaara", LocalDate.now());
+		model.addAttribute("tehtavanLuontipaivamaara", LocalDate.now());
 
 		return "asiakasprofiili";
 	}

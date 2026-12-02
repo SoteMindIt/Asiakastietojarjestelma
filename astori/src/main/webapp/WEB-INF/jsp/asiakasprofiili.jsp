@@ -140,6 +140,10 @@
 											style="font-size: 0.85em;" data-bs-toggle="modal"
 											data-bs-target="#lisaaKirjausModal">+ Lokimerkintä</button>
 										<button type="button"
+											class="btn btn-sm btn-outline-danger py-1.5 px-2.5 small rounded-pill"
+											style="font-size: 0.85em;" data-bs-toggle="modal"
+											data-bs-target="#lisaaTehtavaModal">+ Tehtävä</button>
+										<button type="button"
 											class="btn btn-sm btn-outline-secondary py-1.5 px-2.5 small rounded-pill"
 											style="font-size: 0.85em;" data-bs-toggle="modal"
 											data-bs-target="#lisaaYhModal">+ Yhteyshenkilö</button>
@@ -457,6 +461,101 @@
 							</div>
 
 
+							<!-- ASIAKASKOHTAISET TEHTÄVÄT -->
+							<div class="mb-4">
+								<div class="border bg-white p-3 rounded-3">
+									<div class="d-flex justify-content-between align-items-center"
+										style="cursor: pointer;" data-bs-toggle="collapse"
+										data-bs-target="#tehtavatCollapse" aria-expanded="false"
+										aria-controls="tehtavatCollapse"
+										onclick="this.querySelector('.accordion-nuoli-tehtava').classList.toggle('rotate-180')">
+										<h6 class="fw-bold text-uppercase text-secondary mb-0"
+											style="letter-spacing: 0.5px; font-size: 0.75em;">✓
+											Asiakkaan tehtävät (${tehtavat.size()})</h6>
+										<span class="accordion-nuoli-tehtava text-muted fw-bold"
+											style="transition: transform 0.2s ease; display: inline-block;">▼</span>
+									</div>
+
+									<div class="collapse mt-3" id="tehtavatCollapse">
+										<div class="bg-light rounded-3 border p-3"
+											style="max-height: 420px; overflow-y: auto;">
+											<c:choose>
+												<c:when test="${not empty tehtavat}">
+													<c:forEach var="tehtava" items="${tehtavat}">
+														<div class="p-3 border mb-2 bg-white rounded shadow-sm">
+															<div class="d-flex justify-content-between align-items-start gap-3">
+																<div class="flex-grow-1">
+																	<div class="d-flex align-items-center gap-2 mb-1">
+																		<strong class="${tehtava.valmis ? 'text-decoration-line-through text-muted' : 'text-dark'}">
+																			<c:out value="${tehtava.otsikko}" />
+																		</strong>
+																		<c:choose>
+																			<c:when test="${tehtava.valmis}">
+																				<span class="badge bg-success">Valmis</span>
+																			</c:when>
+																			<c:otherwise>
+																				<span class="badge bg-warning text-dark">Kesken</span>
+																			</c:otherwise>
+																		</c:choose>
+																	</div>
+																	<div class="small text-secondary mb-2" style="white-space: pre-line;">
+																		<c:out value="${tehtava.kuvaus}" />
+																	</div>
+																	<div class="small text-muted">
+																		Luotu ${tehtava.luontipaivamaara}
+																		<c:if test="${tehtava.valmis && tehtava.valmistumispaivamaara != null}">
+																			&nbsp;|&nbsp; Valmistui ${tehtava.valmistumispaivamaara}
+																		</c:if>
+																	</div>
+																</div>
+																<div class="text-end" style="min-width: 150px;">
+																	<div class="small fw-bold ${tehtava.valmis ? 'text-success' : 'text-danger'}">
+																		Määräpäivä ${tehtava.maarapaiva}
+																	</div>
+																	<div class="d-flex justify-content-end gap-1 mt-2">
+																		<form action="${pageContext.request.contextPath}/tehtava/${tehtava.id}/valmis"
+																			method="post" class="d-inline">
+																			<input type="hidden" name="asiakasId" value="${asiakas.id}">
+																			<input type="hidden" name="valmis" value="${!tehtava.valmis}">
+																			<button type="submit"
+																				class="btn btn-sm ${tehtava.valmis ? 'btn-outline-secondary' : 'btn-outline-success'} py-0 px-2">
+																				${tehtava.valmis ? 'Palauta kesken' : 'Merkitse valmiiksi'}
+																			</button>
+																		</form>
+																		<button type="button"
+																			class="btn btn-sm btn-link text-primary py-0 px-1 text-decoration-none muokkaa-tehtava-btn"
+																			data-id="${tehtava.id}"
+																			data-otsikko="<c:out value='${tehtava.otsikko}'/>"
+																			data-kuvaus="<c:out value='${tehtava.kuvaus}'/>"
+																			data-luonti="${tehtava.luontipaivamaara}"
+																			data-maarapaiva="${tehtava.maarapaiva}">
+																			Muokkaa
+																		</button>
+																		<form action="${pageContext.request.contextPath}/tehtava/${tehtava.id}/poista"
+																			method="post" class="d-inline"
+																			onsubmit="return confirm('Haluatko varmasti poistaa tämän tehtävän?')">
+																			<input type="hidden" name="asiakasId" value="${asiakas.id}">
+																			<button type="submit"
+																				class="btn btn-sm btn-link text-danger py-0 px-1 text-decoration-none">
+																				Poista
+																			</button>
+																		</form>
+																	</div>
+																</div>
+															</div>
+														</div>
+													</c:forEach>
+												</c:when>
+												<c:otherwise>
+													<div class="text-center py-4 text-muted small">
+														Asiakkaalle ei ole vielä tehtäviä. Lisää ensimmäinen tehtävä yläpuolelta.
+													</div>
+												</c:otherwise>
+											</c:choose>
+										</div>
+									</div>
+								</div>
+							</div>
 
 
 							<!-- TÄYSLEVEÄT KORTIT ALLEKKAIN (Korjaa tyhjät aukot sivuilla) -->
@@ -1433,6 +1532,96 @@
 						</div>
 					</div>
 
+					<!-- MODAL: LISÄÄ TEHTÄVÄ -->
+					<div class="modal fade" id="lisaaTehtavaModal" tabindex="-1"
+						aria-labelledby="lisaaTehtavaModalLabel" aria-hidden="true">
+						<div class="modal-dialog modal-dialog-centered">
+							<div class="modal-content border-0 shadow-lg">
+								<form action="${pageContext.request.contextPath}/asiakas/${asiakas.id}/tehtava/lisaa"
+									method="post">
+									<div class="modal-header bg-dark text-white">
+										<h5 class="modal-title fw-bold" id="lisaaTehtavaModalLabel">Lisää uusi tehtävä</h5>
+										<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+											aria-label="Sulje"></button>
+									</div>
+									<div class="modal-body p-4">
+										<div class="mb-3">
+											<label class="form-label fw-bold text-secondary" for="tehtavaOtsikko">Otsikko *</label>
+											<input class="form-control" id="tehtavaOtsikko" name="otsikko" type="text"
+												maxlength="200" required placeholder="Esimerkiksi: Muista ottaa yhteyttä">
+										</div>
+										<div class="mb-3">
+											<label class="form-label fw-bold text-secondary" for="tehtavaKuvaus">Tehtävän kuvaus *</label>
+											<textarea class="form-control" id="tehtavaKuvaus" name="kuvaus" rows="5"
+												required placeholder="Kirjoita tehtävän sisältö tai lisätiedot..."></textarea>
+										</div>
+										<div class="row g-3">
+											<div class="col-md-6">
+												<label class="form-label fw-bold text-secondary" for="tehtavaLuontipaivamaara">Luontipäivämäärä *</label>
+												<input class="form-control" id="tehtavaLuontipaivamaara" name="luontipaivamaara"
+													type="date" value="${tehtavanLuontipaivamaara}" required>
+											</div>
+											<div class="col-md-6">
+												<label class="form-label fw-bold text-secondary" for="tehtavaMaarapaiva">Määräpäivä *</label>
+												<input class="form-control" id="tehtavaMaarapaiva" name="maarapaiva"
+													type="date" value="${tehtavanLuontipaivamaara}" required>
+											</div>
+										</div>
+									</div>
+									<div class="modal-footer bg-light">
+										<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Peruuta</button>
+										<button type="submit" class="btn btn-primary fw-bold">Tallenna tehtävä</button>
+									</div>
+								</form>
+							</div>
+						</div>
+					</div>
+
+					<!-- MODAL: MUOKKAA TEHTÄVÄÄ -->
+					<div class="modal fade" id="muokkaaTehtavaModal" tabindex="-1"
+						aria-labelledby="muokkaaTehtavaModalLabel" aria-hidden="true">
+						<div class="modal-dialog modal-dialog-centered">
+							<div class="modal-content border-0 shadow-lg">
+								<form id="muokkaaTehtavaForm" method="post" action="">
+									<input type="hidden" name="asiakasId" value="${asiakas.id}">
+									<div class="modal-header bg-dark text-white">
+										<h5 class="modal-title fw-bold" id="muokkaaTehtavaModalLabel">Muokkaa tehtävää</h5>
+										<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+											aria-label="Sulje"></button>
+									</div>
+									<div class="modal-body p-4">
+										<div class="mb-3">
+											<label class="form-label fw-bold text-secondary" for="muokkaaTehtavaOtsikko">Otsikko *</label>
+											<input class="form-control" id="muokkaaTehtavaOtsikko" name="otsikko" type="text"
+												maxlength="200" required>
+										</div>
+										<div class="mb-3">
+											<label class="form-label fw-bold text-secondary" for="muokkaaTehtavaKuvaus">Tehtävän kuvaus *</label>
+											<textarea class="form-control" id="muokkaaTehtavaKuvaus" name="kuvaus" rows="5"
+												required></textarea>
+										</div>
+										<div class="row g-3">
+											<div class="col-md-6">
+												<label class="form-label fw-bold text-secondary" for="muokkaaTehtavaLuonti">Luontipäivämäärä *</label>
+												<input class="form-control" id="muokkaaTehtavaLuonti" name="luontipaivamaara"
+													type="date" required>
+											</div>
+											<div class="col-md-6">
+												<label class="form-label fw-bold text-secondary" for="muokkaaTehtavaMaarapaiva">Määräpäivä *</label>
+												<input class="form-control" id="muokkaaTehtavaMaarapaiva" name="maarapaiva"
+													type="date" required>
+											</div>
+										</div>
+									</div>
+									<div class="modal-footer bg-light">
+										<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Peruuta</button>
+										<button type="submit" class="btn btn-primary fw-bold">Tallenna muutokset</button>
+									</div>
+								</form>
+							</div>
+						</div>
+					</div>
+
 					<!-- MODAL: LISÄÄ LOKIMERKINTÄ -->
 					<div class="modal fade" id="lisaaKirjausModal" tabindex="-1"
 						aria-labelledby="lisaaKirjausModalLabel" aria-hidden="true">
@@ -1757,16 +1946,20 @@
 											</div>
 											<div class="col-12">
 												<label class="form-label fw-bold small text-secondary">Käytössä oleva potilastietojärjestelmä</label>
-												<c:forEach var="jarjestelma" items="${potilastietojarjestelmat}">
-													<div class="form-check">
-														<input class="form-check-input potilastietojarjestelma-valinta" type="checkbox"
-															name="potilastietojarjestelmat" value="${jarjestelma.name()}"
-															id="muokkaaPtk${jarjestelma.name()}"
-															<c:if test="${asiakas.potilastietojarjestelmat.contains(jarjestelma)}">checked</c:if>
-															<c:if test="${jarjestelma.name() == 'EI_TIEDOSSA'}">data-ei-tiedossa="true"</c:if>>
-														<label class="form-check-label" for="muokkaaPtk${jarjestelma.name()}">${jarjestelma.nimi}</label>
-													</div>
-												</c:forEach>
+												<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-1">
+													<c:forEach var="jarjestelma" items="${potilastietojarjestelmat}">
+														<div class="col">
+															<div class="form-check">
+																<input class="form-check-input potilastietojarjestelma-valinta" type="checkbox"
+																	name="potilastietojarjestelmat" value="${jarjestelma.name()}"
+																	id="muokkaaPtk${jarjestelma.name()}"
+																	<c:if test="${asiakas.potilastietojarjestelmat.contains(jarjestelma)}">checked</c:if>
+																	<c:if test="${jarjestelma.name() == 'EI_TIEDOSSA'}">data-ei-tiedossa="true"</c:if>>
+																<label class="form-check-label" for="muokkaaPtk${jarjestelma.name()}">${jarjestelma.nimi}</label>
+															</div>
+														</div>
+													</c:forEach>
+												</div>
 											</div>
 											<div class="col-md-6">
 												<label
@@ -1988,6 +2181,35 @@
 								}
 
 								if (lokiModalOlio) lokiModalOlio.show();
+							});
+						});
+
+						/* Tehtävän muokkaustoiminto */
+						const tehtavaElement = document.getElementById('muokkaaTehtavaModal');
+						const tehtavaModalOlio = tehtavaElement ? new bootstrap.Modal(tehtavaElement) : null;
+						document.querySelectorAll('.muokkaa-tehtava-btn').forEach(btn => {
+							btn.addEventListener('click', function () {
+								const id = this.getAttribute('data-id');
+								const otsikko = this.getAttribute('data-otsikko');
+								const kuvaus = this.getAttribute('data-kuvaus');
+								const luonti = this.getAttribute('data-luonti');
+								const maarapaiva = this.getAttribute('data-maarapaiva');
+
+								const form = document.getElementById('muokkaaTehtavaForm');
+								if (form) form.action = '${pageContext.request.contextPath}/tehtava/' + id + '/muokkaa';
+								if (document.getElementById('muokkaaTehtavaOtsikko')) {
+									document.getElementById('muokkaaTehtavaOtsikko').value = otsikko || '';
+								}
+								if (document.getElementById('muokkaaTehtavaKuvaus')) {
+									document.getElementById('muokkaaTehtavaKuvaus').value = kuvaus || '';
+								}
+								if (document.getElementById('muokkaaTehtavaLuonti')) {
+									document.getElementById('muokkaaTehtavaLuonti').value = luonti || '';
+								}
+								if (document.getElementById('muokkaaTehtavaMaarapaiva')) {
+									document.getElementById('muokkaaTehtavaMaarapaiva').value = maarapaiva || '';
+								}
+								if (tehtavaModalOlio) tehtavaModalOlio.show();
 							});
 						});
 

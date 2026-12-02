@@ -116,11 +116,10 @@ body {
 				<div
 					class="dashboard-card d-flex align-items-center justify-content-between">
 					<div>
-						<h6 class="text-secondary fw-semibold mb-1">Tehtävät
-							loppupäivälle</h6>
+						<h6 class="text-secondary fw-semibold mb-1">Avoimet tehtävät</h6>
 						<h3 class="fw-bold text-dark mb-0">${not empty tehtavatLaskuri ? tehtavatLaskuri : '0'}
 							kpl</h3>
-						<small class="text-muted">Tämän päivän agenda</small>
+						<small class="text-muted">Kaikki avoimet asiakastehtävät</small>
 					</div>
 					<div class="icon-box bg-warning bg-opacity-10 text-warning">📅</div>
 				</div>
@@ -131,6 +130,51 @@ body {
 			<!-- VASEN REUNA: KALENTERIMERKINNÄT -->
 			<div class="col-lg-8">
 				<div class="bg-white p-4 rounded-3 border shadow-sm">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h4 class="text-dark fw-bold mb-0">Avoimet tehtävät</h4>
+						<span class="badge bg-danger-subtle text-danger">${not empty avoimetTehtavat ? avoimetTehtavat.size() : 0} tehtävää</span>
+					</div>
+
+					<c:choose>
+						<c:when test="${not empty avoimetTehtavat}">
+							<div class="mb-4">
+								<c:forEach var="tehtava" items="${avoimetTehtavat}">
+									<div class="p-3 mb-2 rounded border-start border-4 border-danger bg-danger bg-opacity-10">
+										<div class="d-flex justify-content-between align-items-start gap-3">
+											<div class="flex-grow-1">
+												<h5 class="mb-1">
+													<a href="${pageContext.request.contextPath}/asiakas/${tehtava.asiakas.id}"
+														class="text-danger fw-bold text-decoration-none">
+														<c:out value="${tehtava.otsikko}" />
+													</a>
+												</h5>
+												<div class="small text-dark mb-1">
+													<c:out value="${tehtava.kuvaus}" />
+												</div>
+												<div class="small text-secondary">
+													👤 <a href="${pageContext.request.contextPath}/asiakas/${tehtava.asiakas.id}"
+														class="text-secondary fw-semibold"><c:out value="${tehtava.asiakas.nimi}" /></a>
+													&nbsp;|&nbsp; Määräpäivä ${tehtava.maarapaiva}
+												</div>
+											</div>
+											<form action="${pageContext.request.contextPath}/tehtava/${tehtava.id}/valmis"
+												method="post" class="text-nowrap">
+												<input type="hidden" name="asiakasId" value="${tehtava.asiakas.id}">
+												<input type="hidden" name="valmis" value="true">
+												<button type="submit" class="btn btn-sm btn-outline-success fw-bold">
+													✓ Tehty
+												</button>
+											</form>
+										</div>
+									</div>
+								</c:forEach>
+							</div>
+						</c:when>
+						<c:otherwise>
+							<p class="text-muted small mb-4">Ei avoimia tehtäviä.</p>
+						</c:otherwise>
+					</c:choose>
+
 					<h4 class="text-dark fw-bold mb-4">Seuraavat
 						kalenterimerkinnät</h4>
 
