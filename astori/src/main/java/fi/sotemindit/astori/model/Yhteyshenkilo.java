@@ -21,7 +21,6 @@ public class Yhteyshenkilo {
 	private String rooli;
 	private String sahkoposti;
 	private String puhelin;
-
 	// Relaatio: Monta yhteyshenkilöä voi kuulua yhdelle asiakkaalle
 	@ManyToOne
 	@JoinColumn(name = "asiakas_id", nullable = false)
@@ -95,6 +94,7 @@ public class Yhteyshenkilo {
 	public void setPuhelin(String puhelin) {
 		this.puhelin = puhelin;
 	}
+
 
 	public Asiakas getAsiakas() {
 		return asiakas;

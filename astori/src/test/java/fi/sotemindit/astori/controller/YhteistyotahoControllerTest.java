@@ -45,7 +45,7 @@ class YhteistyotahoControllerTest {
 	@Test
 	void savesSharedPartnerAndItsContactDetails() {
 		String result = controller.lisaaYhteistyotaho(" Sote Oy ", " 040 123 4567 ",
-				" info@sote.fi ", " Palveluntuottaja ", " Alueellinen kumppani ", session);
+				" info@sote.fi ", " Palveluntuottaja ", " Esimerkki Oy ", " Alueellinen kumppani ", session);
 
 		assertEquals("redirect:/yhteistyotahot?success=created", result);
 		ArgumentCaptor<Yhteistyotaho> yhteistyotahoCaptor = ArgumentCaptor.forClass(Yhteistyotaho.class);
@@ -55,13 +55,14 @@ class YhteistyotahoControllerTest {
 		assertEquals("040 123 4567", tallennettu.getPuhelin());
 		assertEquals("info@sote.fi", tallennettu.getSahkoposti());
 		assertEquals("Palveluntuottaja", tallennettu.getRooli());
+		assertEquals("Esimerkki Oy", tallennettu.getYritys());
 		assertEquals("Alueellinen kumppani", tallennettu.getSelite());
 		verify(lokiRepository).save(any(Loki.class));
 	}
 
 	@Test
 	void allowsOptionalFieldsToBeEmpty() {
-		String result = controller.lisaaYhteistyotaho("Kumppani", "", "", "", "", session);
+		String result = controller.lisaaYhteistyotaho("Kumppani", "", "", "", "", "", session);
 
 		assertEquals("redirect:/yhteistyotahot?success=created", result);
 		ArgumentCaptor<Yhteistyotaho> yhteistyotahoCaptor = ArgumentCaptor.forClass(Yhteistyotaho.class);
@@ -70,6 +71,7 @@ class YhteistyotahoControllerTest {
 		assertNull(tallennettu.getPuhelin());
 		assertNull(tallennettu.getSahkoposti());
 		assertNull(tallennettu.getRooli());
+		assertNull(tallennettu.getYritys());
 		assertNull(tallennettu.getSelite());
 	}
 
@@ -81,13 +83,14 @@ class YhteistyotahoControllerTest {
 		when(yhteistyotahoRepository.findById(12L)).thenReturn(Optional.of(yhteistyotaho));
 
 		String result = controller.muokkaaYhteistyotaho(12L, " Uusi nimi ", " 040 555 ",
-				" uusi@example.fi ", " Uusi rooli ", " Uusi selite ", session);
+				" uusi@example.fi ", " Uusi rooli ", " Uusi yritys Oy ", " Uusi selite ", session);
 
 		assertEquals("redirect:/yhteistyotahot?success=updated", result);
 		assertEquals("Uusi nimi", yhteistyotaho.getNimi());
 		assertEquals("040 555", yhteistyotaho.getPuhelin());
 		assertEquals("uusi@example.fi", yhteistyotaho.getSahkoposti());
 		assertEquals("Uusi rooli", yhteistyotaho.getRooli());
+		assertEquals("Uusi yritys Oy", yhteistyotaho.getYritys());
 		assertEquals("Uusi selite", yhteistyotaho.getSelite());
 		verify(yhteistyotahoRepository).save(yhteistyotaho);
 		verify(lokiRepository).save(any(Loki.class));

@@ -1876,7 +1876,6 @@
 												class="form-label fw-bold small text-secondary">Puhelin</label>
 											<input type="text" class="form-control" id="yhPuhelin" name="puhelin">
 										</div>
-
 										<div class="mb-3 pt-2 border-top">
 											<label for="yhPalveluyksikko"
 												class="form-label fw-bold text-secondary small">Kohdistetaanko

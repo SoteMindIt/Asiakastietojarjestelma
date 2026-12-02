@@ -61,6 +61,7 @@
 						<th>Puhelinnumero</th>
 						<th>Sähköposti</th>
 						<th>Rooli</th>
+						<th>Yritys</th>
 						<th>Selite</th>
 						<th class="text-end">Toiminnot</th>
 					</tr>
@@ -72,6 +73,7 @@
 							<td><c:out value="${yhteistyotaho.puhelin}" /></td>
 							<td><c:out value="${yhteistyotaho.sahkoposti}" /></td>
 							<td><c:out value="${yhteistyotaho.rooli}" /></td>
+							<td><c:out value="${yhteistyotaho.yritys}" /></td>
 							<td><c:out value="${yhteistyotaho.selite}" /></td>
 							<td class="text-end text-nowrap">
 								<button type="button" class="btn btn-sm btn-outline-primary"
@@ -81,6 +83,7 @@
 									data-puhelin="<c:out value='${yhteistyotaho.puhelin}'/>"
 									data-sahkoposti="<c:out value='${yhteistyotaho.sahkoposti}'/>"
 									data-rooli="<c:out value='${yhteistyotaho.rooli}'/>"
+									data-yritys="<c:out value='${yhteistyotaho.yritys}'/>"
 									data-selite="<c:out value='${yhteistyotaho.selite}'/>">Muokkaa</button>
 								<form class="d-inline" method="post"
 									action="${pageContext.request.contextPath}/yhteistyotahot/${yhteistyotaho.id}/poista"
@@ -92,7 +95,7 @@
 					</c:forEach>
 					<c:if test="${empty yhteistyotahot}">
 						<tr>
-							<td colspan="6" class="text-center text-muted py-4">
+							<td colspan="7" class="text-center text-muted py-4">
 								Yhteistyötahoja ei ole vielä lisätty.
 							</td>
 						</tr>
@@ -128,6 +131,11 @@
 							<div class="col-12">
 								<label class="form-label fw-semibold" for="yhteistyotahoRooli">Rooli</label>
 								<input class="form-control" id="yhteistyotahoRooli" name="rooli" type="text">
+							</div>
+							<div class="col-12">
+								<label class="form-label fw-semibold" for="yhteistyotahoYritys">Yritys</label>
+								<input class="form-control" id="yhteistyotahoYritys" name="yritys" type="text"
+									maxlength="256" placeholder="Missä yhteistyökumppani työskentelee">
 							</div>
 							<div class="col-12">
 								<label class="form-label fw-semibold" for="yhteistyotahoSelite">Selite</label>
@@ -172,6 +180,11 @@
 								<input class="form-control" id="muokkaaYhteistyotahoRooli" name="rooli" type="text">
 							</div>
 							<div class="col-12">
+								<label class="form-label fw-semibold" for="muokkaaYhteistyotahoYritys">Yritys</label>
+								<input class="form-control" id="muokkaaYhteistyotahoYritys" name="yritys" type="text"
+									maxlength="256" placeholder="Missä yhteistyökumppani työskentelee">
+							</div>
+							<div class="col-12">
 								<label class="form-label fw-semibold" for="muokkaaYhteistyotahoSelite">Selite</label>
 								<textarea class="form-control" id="muokkaaYhteistyotahoSelite" name="selite" rows="3"></textarea>
 							</div>
@@ -197,6 +210,7 @@
 				document.getElementById('muokkaaYhteistyotahoPuhelin').value = this.getAttribute('data-puhelin') || '';
 				document.getElementById('muokkaaYhteistyotahoSahkoposti').value = this.getAttribute('data-sahkoposti') || '';
 				document.getElementById('muokkaaYhteistyotahoRooli').value = this.getAttribute('data-rooli') || '';
+				document.getElementById('muokkaaYhteistyotahoYritys').value = this.getAttribute('data-yritys') || '';
 				document.getElementById('muokkaaYhteistyotahoSelite').value = this.getAttribute('data-selite') || '';
 			});
 		});

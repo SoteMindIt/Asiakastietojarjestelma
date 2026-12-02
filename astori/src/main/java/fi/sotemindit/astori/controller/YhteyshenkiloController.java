@@ -53,7 +53,6 @@ public class YhteyshenkiloController {
 		} else {
 			uusiHenkilo = new Yhteyshenkilo(nimi, rooli, sahkoposti, puhelin, asiakas);
 		}
-
 		yhteyshenkiloRepository.save(uusiHenkilo);
 		
 		lokiRepository.save(new Loki(istuntoTunnus, "LISÄYS",
@@ -98,4 +97,5 @@ public class YhteyshenkiloController {
 
 		return "redirect:/asiakas/" + asiakasId;
 	}
+
 }

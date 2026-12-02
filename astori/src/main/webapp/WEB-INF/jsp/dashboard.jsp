@@ -130,54 +130,84 @@ body {
 			<!-- VASEN REUNA: KALENTERIMERKINNÄT -->
 			<div class="col-lg-8">
 				<div class="bg-white p-4 rounded-3 border shadow-sm">
-					<div class="d-flex justify-content-between align-items-center mb-3">
-						<h4 class="text-dark fw-bold mb-0">Avoimet tehtävät</h4>
-						<span class="badge bg-danger-subtle text-danger">${not empty avoimetTehtavat ? avoimetTehtavat.size() : 0} tehtävää</span>
+					<div class="accordion mb-3" id="avoimetTehtavatAccordion">
+						<div class="accordion-item border border-secondary-subtle rounded-3 overflow-hidden shadow-sm">
+							<h4 class="accordion-header" id="avoimetTehtavatOtsikko">
+								<button class="accordion-button collapsed fw-bold text-dark px-3 py-3"
+									type="button" data-bs-toggle="collapse"
+									data-bs-target="#avoimetTehtavatSisalto" aria-expanded="false"
+									aria-controls="avoimetTehtavatSisalto">
+									<span>Avoimet tehtävät</span>
+									<span class="badge bg-danger-subtle text-danger ms-2">
+										${not empty avoimetTehtavat ? avoimetTehtavat.size() : 0} tehtävää
+									</span>
+								</button>
+							</h4>
+							<div id="avoimetTehtavatSisalto"
+								class="accordion-collapse collapse"
+								aria-labelledby="avoimetTehtavatOtsikko"
+								data-bs-parent="#avoimetTehtavatAccordion">
+								<div class="accordion-body px-0 pb-0">
+									<c:choose>
+										<c:when test="${not empty avoimetTehtavat}">
+											<c:forEach var="tehtava" items="${avoimetTehtavat}">
+												<div class="p-3 mb-2 rounded border-start border-4 border-danger bg-danger bg-opacity-10">
+													<div class="d-flex justify-content-between align-items-start gap-3">
+														<div class="flex-grow-1">
+															<h5 class="mb-1">
+																<a href="${pageContext.request.contextPath}/asiakas/${tehtava.asiakas.id}"
+																	class="text-danger fw-bold text-decoration-none">
+																	<c:out value="${tehtava.otsikko}" />
+																</a>
+															</h5>
+															<div class="small text-dark mb-1">
+																<c:out value="${tehtava.kuvaus}" />
+															</div>
+															<div class="small text-secondary">
+																👤 <a href="${pageContext.request.contextPath}/asiakas/${tehtava.asiakas.id}"
+																	class="text-secondary fw-semibold"><c:out value="${tehtava.asiakas.nimi}" /></a>
+																&nbsp;|&nbsp; Määräpäivä ${tehtava.maarapaiva}
+															</div>
+														</div>
+														<form action="${pageContext.request.contextPath}/tehtava/${tehtava.id}/valmis"
+															method="post" class="text-nowrap">
+															<input type="hidden" name="asiakasId" value="${tehtava.asiakas.id}">
+															<input type="hidden" name="valmis" value="true">
+															<button type="submit" class="btn btn-sm btn-outline-success fw-bold">
+																✓ Tehty
+															</button>
+														</form>
+													</div>
+												</div>
+											</c:forEach>
+										</c:when>
+										<c:otherwise>
+											<p class="text-muted small mb-0">Ei avoimia tehtäviä.</p>
+										</c:otherwise>
+									</c:choose>
+								</div>
+							</div>
+						</div>
 					</div>
 
-					<c:choose>
-						<c:when test="${not empty avoimetTehtavat}">
-							<div class="mb-4">
-								<c:forEach var="tehtava" items="${avoimetTehtavat}">
-									<div class="p-3 mb-2 rounded border-start border-4 border-danger bg-danger bg-opacity-10">
-										<div class="d-flex justify-content-between align-items-start gap-3">
-											<div class="flex-grow-1">
-												<h5 class="mb-1">
-													<a href="${pageContext.request.contextPath}/asiakas/${tehtava.asiakas.id}"
-														class="text-danger fw-bold text-decoration-none">
-														<c:out value="${tehtava.otsikko}" />
-													</a>
-												</h5>
-												<div class="small text-dark mb-1">
-													<c:out value="${tehtava.kuvaus}" />
-												</div>
-												<div class="small text-secondary">
-													👤 <a href="${pageContext.request.contextPath}/asiakas/${tehtava.asiakas.id}"
-														class="text-secondary fw-semibold"><c:out value="${tehtava.asiakas.nimi}" /></a>
-													&nbsp;|&nbsp; Määräpäivä ${tehtava.maarapaiva}
-												</div>
-											</div>
-											<form action="${pageContext.request.contextPath}/tehtava/${tehtava.id}/valmis"
-												method="post" class="text-nowrap">
-												<input type="hidden" name="asiakasId" value="${tehtava.asiakas.id}">
-												<input type="hidden" name="valmis" value="true">
-												<button type="submit" class="btn btn-sm btn-outline-success fw-bold">
-													✓ Tehty
-												</button>
-											</form>
-										</div>
-									</div>
-								</c:forEach>
-							</div>
-						</c:when>
-						<c:otherwise>
-							<p class="text-muted small mb-4">Ei avoimia tehtäviä.</p>
-						</c:otherwise>
-					</c:choose>
-
-					<h4 class="text-dark fw-bold mb-4">Seuraavat
-						kalenterimerkinnät</h4>
-
+					<div class="accordion" id="seuraavatKalenterimerkinnatAccordion">
+						<div class="accordion-item border border-secondary-subtle rounded-3 overflow-hidden shadow-sm">
+							<h4 class="accordion-header" id="seuraavatKalenterimerkinnatOtsikko">
+								<button class="accordion-button collapsed fw-bold text-dark px-3 py-3"
+									type="button" data-bs-toggle="collapse"
+									data-bs-target="#seuraavatKalenterimerkinnatSisalto" aria-expanded="false"
+									aria-controls="seuraavatKalenterimerkinnatSisalto">
+									<span>Seuraavat kalenterimerkinnät</span>
+									<span class="badge bg-primary-subtle text-primary ms-2">
+										${not empty tulevatTapahtumat ? tulevatTapahtumat.size() : 0} merkintää
+									</span>
+								</button>
+							</h4>
+							<div id="seuraavatKalenterimerkinnatSisalto"
+								class="accordion-collapse collapse"
+								aria-labelledby="seuraavatKalenterimerkinnatOtsikko"
+								data-bs-parent="#seuraavatKalenterimerkinnatAccordion">
+								<div class="accordion-body px-0 pb-0">
 					<c:forEach var="tap" items="${tulevatTapahtumat}">
 						<div
 							class="p-3 mb-3 rounded border-start border-4 
@@ -257,6 +287,10 @@ body {
 							</ul>
 						</nav>
 					</c:if>
+								</div>
+							</div>
+						</div>
+					</div>
 				</div>
 			</div>
 			<!-- OIKEA REUNA: PIKALINKIT JA YLEISET MUISTIINPANOT -->
@@ -274,41 +308,60 @@ body {
 					</div>
 				</div>
 
-				<!-- 🔌 UUSI KORTTI: YLEISET MUISTIINPANOT ETUSIVULLE -->
-				<div class="bg-white p-4 rounded-3 border shadow-sm">
-					<div class="d-flex justify-content-between align-items-center mb-3">
-						<h5 class="fw-bold text-dark mb-0">📌 Yleiset muistiinpanot</h5>
-						<button type="button"
-							class="btn btn-sm btn-primary fw-bold rounded-pill px-2.5"
-							data-bs-toggle="modal" data-bs-target="#lisaaMuistiinpanoModal">
-							+ Lisää</button>
-					</div>
-
-					<div class="muistiinpano-lista"
-						style="max-height: 400px; overflow-y: auto;">
-						<c:forEach var="mp" items="${yleisetMuistiinpanot}">
-							<div class="p-3 bg-light border rounded mb-2 text-start">
-								<div
-									class="d-flex justify-content-between align-items-center mb-1">
-									<small class="text-muted fw-semibold"> <c:set
-											var="mpAika"
-											value="${mp.luontiaika.toString().substring(0, 16)}" /> <fmt:parseDate
-											value="${mpAika}" pattern="yyyy-MM-dd'T'HH:mm" var="pMpAika" />
-										<fmt:formatDate value="${pMpAika}" pattern="dd.MM.yyyy HH:mm" />
-									</small> <span class="badge bg-secondary-subtle text-secondary small"
-										style="font-size: 0.7rem;">Yleinen</span>
+				<!-- YLEISET MUISTIINPANOT HATAUSLAATIKKONA -->
+				<div class="accordion" id="yleisetMuistiinpanotAccordion">
+					<div class="accordion-item border border-secondary-subtle rounded-3 overflow-hidden shadow-sm">
+						<h5 class="accordion-header" id="yleisetMuistiinpanotOtsikko">
+							<button class="accordion-button collapsed fw-bold text-dark px-3 py-3"
+								type="button" data-bs-toggle="collapse"
+								data-bs-target="#yleisetMuistiinpanotSisalto" aria-expanded="false"
+								aria-controls="yleisetMuistiinpanotSisalto">
+								<span>📌 Yleiset muistiinpanot</span>
+								<span class="badge bg-secondary-subtle text-secondary ms-2">
+									${not empty yleisetMuistiinpanot ? yleisetMuistiinpanot.size() : 0} muistiinpanoa
+								</span>
+							</button>
+						</h5>
+						<div id="yleisetMuistiinpanotSisalto"
+							class="accordion-collapse collapse"
+							aria-labelledby="yleisetMuistiinpanotOtsikko"
+							data-bs-parent="#yleisetMuistiinpanotAccordion">
+							<div class="accordion-body px-3 pb-3">
+								<div class="d-flex justify-content-end mb-3">
+									<button type="button"
+										class="btn btn-sm btn-primary fw-bold rounded-pill px-2.5"
+										data-bs-toggle="modal" data-bs-target="#lisaaMuistiinpanoModal">
+										+ Lisää</button>
 								</div>
-								<p class="mb-0 text-dark small"
-									style="white-space: pre-line; line-height: 1.4;">
-									<c:out value="${mp.teksti}" />
-								</p>
-							</div>
-						</c:forEach>
 
-						<c:if test="${empty yleisetMuistiinpanot}">
-							<div class="text-center py-4 text-muted small italic">Ei
-								yleisiä muistiinpanoja tallennettuna.</div>
-						</c:if>
+								<div class="muistiinpano-lista"
+									style="max-height: 400px; overflow-y: auto;">
+									<c:forEach var="mp" items="${yleisetMuistiinpanot}">
+										<div class="p-3 bg-light border rounded mb-2 text-start">
+											<div
+												class="d-flex justify-content-between align-items-center mb-1">
+												<small class="text-muted fw-semibold"> <c:set
+														var="mpAika"
+														value="${mp.luontiaika.toString().substring(0, 16)}" /> <fmt:parseDate
+														value="${mpAika}" pattern="yyyy-MM-dd'T'HH:mm" var="pMpAika" />
+													<fmt:formatDate value="${pMpAika}" pattern="dd.MM.yyyy HH:mm" />
+												</small> <span class="badge bg-secondary-subtle text-secondary small"
+													style="font-size: 0.7rem;">Yleinen</span>
+											</div>
+											<p class="mb-0 text-dark small"
+												style="white-space: pre-line; line-height: 1.4;">
+												<c:out value="${mp.teksti}" />
+											</p>
+										</div>
+									</c:forEach>
+
+									<c:if test="${empty yleisetMuistiinpanot}">
+										<div class="text-center py-4 text-muted small italic">Ei
+											yleisiä muistiinpanoja tallennettuna.</div>
+									</c:if>
+								</div>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>

@@ -22,6 +22,9 @@ public class Yhteistyotaho {
 	private String sahkoposti;
 	private String rooli;
 
+	@Column(length = 256)
+	private String yritys;
+
 	@Column(columnDefinition = "TEXT")
 	private String selite;
 
@@ -63,6 +66,14 @@ public class Yhteistyotaho {
 
 	public void setRooli(String rooli) {
 		this.rooli = rooli;
+	}
+
+	public String getYritys() {
+		return yritys;
+	}
+
+	public void setYritys(String yritys) {
+		this.yritys = yritys;
 	}
 
 	public String getSelite() {

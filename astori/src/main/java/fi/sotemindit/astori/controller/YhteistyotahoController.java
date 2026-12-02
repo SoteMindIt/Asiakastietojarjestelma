@@ -42,6 +42,7 @@ public class YhteistyotahoController {
 			@RequestParam(required = false, defaultValue = "") String puhelin,
 			@RequestParam(required = false, defaultValue = "") String sahkoposti,
 			@RequestParam(required = false, defaultValue = "") String rooli,
+			@RequestParam(required = false, defaultValue = "") String yritys,
 			@RequestParam(required = false, defaultValue = "") String selite,
 			HttpSession session) {
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
@@ -57,6 +58,7 @@ public class YhteistyotahoController {
 		yhteistyotaho.setPuhelin(normalisoiValinnainen(puhelin));
 		yhteistyotaho.setSahkoposti(normalisoiValinnainen(sahkoposti));
 		yhteistyotaho.setRooli(normalisoiValinnainen(rooli));
+		yhteistyotaho.setYritys(normalisoiYritys(yritys));
 		yhteistyotaho.setSelite(normalisoiValinnainen(selite));
 		yhteistyotahoRepository.save(yhteistyotaho);
 		lokiRepository.save(new Loki(istuntoTunnus, "LISÄYS",
@@ -71,6 +73,7 @@ public class YhteistyotahoController {
 			@RequestParam(required = false, defaultValue = "") String puhelin,
 			@RequestParam(required = false, defaultValue = "") String sahkoposti,
 			@RequestParam(required = false, defaultValue = "") String rooli,
+			@RequestParam(required = false, defaultValue = "") String yritys,
 			@RequestParam(required = false, defaultValue = "") String selite,
 			HttpSession session) {
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
@@ -86,6 +89,7 @@ public class YhteistyotahoController {
 		yhteistyotaho.setPuhelin(normalisoiValinnainen(puhelin));
 		yhteistyotaho.setSahkoposti(normalisoiValinnainen(sahkoposti));
 		yhteistyotaho.setRooli(normalisoiValinnainen(rooli));
+		yhteistyotaho.setYritys(normalisoiYritys(yritys));
 		yhteistyotaho.setSelite(normalisoiValinnainen(selite));
 		yhteistyotahoRepository.save(yhteistyotaho);
 		lokiRepository.save(new Loki(istuntoTunnus, "MUOKKAUS",
@@ -116,5 +120,13 @@ public class YhteistyotahoController {
 
 	private String normalisoiValinnainen(String arvo) {
 		return arvo == null || arvo.isBlank() ? null : arvo.trim();
+	}
+
+	private String normalisoiYritys(String arvo) {
+		String normalisoitu = normalisoiValinnainen(arvo);
+		if (normalisoitu == null) {
+			return null;
+		}
+		return normalisoitu.length() <= 256 ? normalisoitu : normalisoitu.substring(0, 256);
 	}
 }
