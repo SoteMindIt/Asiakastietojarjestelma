@@ -15,11 +15,12 @@ public interface TarjousRepository extends JpaRepository<Tarjous, Long> {
 	long countByAsiakasKayttajaKayttajatunnus(@Param("tunnus") String tunnus);
 
 	@Query("SELECT t FROM Tarjous t WHERE t.asiakas.kayttaja.kayttajatunnus = :tunnus "
-			+ "AND t.voimassaoloPvm >= :paiva ORDER BY t.voimassaoloPvm ASC, t.pvm DESC")
+			+ "AND t.voimassaoloPvm >= :paiva AND t.hyvaksytty = false "
+			+ "ORDER BY t.voimassaoloPvm ASC, t.pvm DESC")
 	List<Tarjous> findAvoimetKayttajalle(@Param("tunnus") String tunnus, @Param("paiva") LocalDate paiva);
 
 	@Query("SELECT COUNT(t) FROM Tarjous t WHERE t.asiakas.kayttaja.kayttajatunnus = :tunnus "
-			+ "AND t.voimassaoloPvm >= :paiva")
+			+ "AND t.voimassaoloPvm >= :paiva AND t.hyvaksytty = false")
 	long countAvoimetKayttajalle(@Param("tunnus") String tunnus, @Param("paiva") LocalDate paiva);
 
 	java.util.List<Tarjous> findByAsiakasId(Long asiakasId);

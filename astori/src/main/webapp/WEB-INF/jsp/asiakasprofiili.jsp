@@ -346,6 +346,7 @@
 																class="btn btn-sm btn-link text-primary py-0 px-1 text-decoration-none muokkaa-loki-btn"
 																style="font-size: 0.85em;" data-id="${k.id}"
 																data-teksti="<c:out value='${k.teksti}'/>"
+																data-paivamaara="${k.luontiaika.toString().substring(0, 10)}"
 																data-kirjaustyyppi-id="${k.kirjaustyyppi != null ? k.kirjaustyyppi.id : ''}"
 																data-linkki="${not empty k.linkitetytKirjaukset ? k.linkitetytKirjaukset[0].id : ''}">
 																Muokkaa</button>
@@ -462,6 +463,7 @@
 
 
 							<!-- ASIAKASKOHTAISET TEHTÄVÄT -->
+							<c:if test="${not empty tehtavat}">
 							<div class="mb-4">
 								<div class="border bg-white p-3 rounded-3">
 									<div class="d-flex justify-content-between align-items-center"
@@ -556,9 +558,11 @@
 									</div>
 								</div>
 							</div>
+							</c:if>
 
 
 							<!-- TÄYSLEVEÄT KORTIT ALLEKKAIN (Korjaa tyhjät aukot sivuilla) -->
+							<c:if test="${not empty asiakas.palveluyksikot}">
 							<div class="row g-4 mb-4">
 
 								<!-- KORTTI: PALVELUYKSIKÖT (Kokoontaitettava versio nuoli-indikaattorilla) -->
@@ -691,7 +695,9 @@
 								</div>
 							</div>
 							<!-- /row g-4 mb-4 palveluyksiköt -->
+							</c:if>
 							<!-- KORTTI: YHTEYSHENKILÖT (Kokoontaitettava versio nuoli-indikaattorilla) -->
+							<c:if test="${not empty yhteyshenkilot}">
 							<div class="row g-4 mb-4">
 								<div class="col-12">
 									<div class="border bg-white p-3 rounded-3">
@@ -767,9 +773,11 @@
 								</div>
 							</div>
 							<!-- /yhteyshenkilöt -->
+							</c:if>
 
 
 							<!-- KORTTI: MYYDYT PALVELUT -->
+							<c:if test="${not empty ostetutTuotteet}">
 							<div class="row g-4 mb-4">
 								<div class="col-12">
 									<div class="border bg-white p-3 rounded-3">
@@ -897,6 +905,7 @@
 								</div>
 							</div>
 							<!-- /ostetut tuotteet -->
+							</c:if>
 
 
 							<!-- LISTAUS ASIAKKAAN AIEMMISTA TARJOUKSISTA -->
@@ -919,6 +928,7 @@
 														<th>Tarjousnumero</th>
 														<th>Päivämäärä</th>
 														<th>Voimassaolo</th>
+														<th>Hyväksytty</th>
 														<th class="text-end">Summa (Verollinen)</th>
 														<th class="text-end">Toiminnot</th>
 													</tr>
@@ -929,6 +939,12 @@
 															<td><strong>${t.tarjousNumero}</strong></td>
 															<td>${t.pvm}</td>
 															<td>${t.voimassaoloPvm}</td>
+															<td>
+																<c:choose>
+																	<c:when test="${t.hyvaksytty}">Kyllä</c:when>
+																	<c:otherwise>Ei</c:otherwise>
+																</c:choose>
+															</td>
 															<td class="text-end fw-bold text-success">
 																${t.verollinenYhteensa} €</td>
 															<td class="text-end"><a
@@ -939,7 +955,7 @@
 													</c:forEach>
 													<c:if test="${empty tarjoukset}">
 														<tr>
-															<td colspan="5" class="text-center text-muted py-3">Ei
+															<td colspan="6" class="text-center text-muted py-3">Ei
 																tallennettuja tarjouksia.</td>
 														</tr>
 													</c:if>
@@ -952,6 +968,7 @@
 							<!-- /tarjoukset -->
 
 							<!-- ASIAKKAAN LIITETIEDOSTOT -->
+							<c:if test="${not empty asiakasliitteet}">
 							<div class="row g-4 mb-4">
 								<div class="col-12">
 									<div class="border bg-white p-3 rounded-3">
@@ -1003,8 +1020,10 @@
 									</div>
 								</div>
 							</div>
+							</c:if>
 
 							<!-- ASIAKKAAN TALLENNETUT SOPIMUKSET -->
+							<c:if test="${not empty sopimukset}">
 							<div class="row g-4 mb-4">
 								<div class="col-12">
 									<div class="border bg-white p-3 rounded-3">
@@ -1049,6 +1068,7 @@
 									</div>
 								</div>
 							</div>
+							</c:if>
 
 						</div>
 						<!-- /profile-card pääsulku -->
@@ -1726,6 +1746,12 @@
 									</div>
 									<div class="modal-body p-4">
 										<div class="mb-3">
+											<label class="form-label fw-bold text-secondary" for="lokiPaivamaara">
+												Tapahtumapäivä *</label>
+											<input class="form-control" id="lokiPaivamaara" name="tapahtumaPaivamaara"
+												type="date" required>
+										</div>
+										<div class="mb-3">
 											<label class="form-label fw-bold text-secondary">Muistiinpanot
 												/ Tapahtumatiedot *</label>
 											<textarea class="form-control" id="lokiTeksti" name="teksti" rows="5"
@@ -2159,6 +2185,7 @@
 							btn.addEventListener('click', function () {
 								const id = this.getAttribute('data-id');
 								const teksti = this.getAttribute('data-teksti');
+								const paivamaara = this.getAttribute('data-paivamaara');
 								// 🔌 UUSI: Luetaan kirjaukseen liitetyn tyypin ID talteen painikkeesta
 								const kirjaustyyppiId = this.getAttribute('data-kirjaustyyppi-id');
 
@@ -2166,6 +2193,9 @@
 								if (form) form.action = '${pageContext.request.contextPath}/kirjaus/muokkaa/' + id;
 
 								if (document.getElementById('lokiTeksti')) document.getElementById('lokiTeksti').value = teksti;
+								if (document.getElementById('lokiPaivamaara')) {
+									document.getElementById('lokiPaivamaara').value = paivamaara || '';
+								}
 
 								// 🔌 UUSI: Asetetaan kirjauksen nykyinen kirjaustyyppi dynaamisesti valituksi alasvetovalikkoon
 								const tyyppiSelect = document.getElementById('lokiKirjaustyyppiId');

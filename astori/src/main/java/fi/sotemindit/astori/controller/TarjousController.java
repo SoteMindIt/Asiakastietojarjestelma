@@ -85,6 +85,26 @@ public class TarjousController {
 		return "tarjous-tiedot";
 	}
 
+	@PostMapping("/tarjous/{tarjousId}/hyvaksy")
+	@Transactional
+	public String hyvaksyTarjous(@PathVariable Long tarjousId,
+			@RequestParam(defaultValue = "false") boolean etusivulta,
+			jakarta.servlet.http.HttpSession session) {
+		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
+		if (istuntoTunnus == null) {
+			return "redirect:/login";
+		}
+
+		Tarjous tarjous = haeKayttajanTarjous(tarjousId, session);
+		if (tarjous == null) {
+			return "redirect:/";
+		}
+
+		tarjous.setHyvaksytty(true);
+		tarjousRepository.save(tarjous);
+		return etusivulta ? "redirect:/" : "redirect:/tarjous/" + tarjousId;
+	}
+
 	@GetMapping("/tarjous/{tarjousId}/muokkaa")
 	@Transactional
 	public String muokkaaTarjoustaNakyma(@PathVariable Long tarjousId, Model model,

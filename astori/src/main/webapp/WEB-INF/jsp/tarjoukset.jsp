@@ -89,6 +89,7 @@
 												<th>Tarjousnumero</th>
 												<th>Päivämäärä</th>
 												<th>Voimassaolo</th>
+												<th>Tila</th>
 												<th>Veroton (€)</th>
 												<th>ALV (€)</th>
 												<th>Loppusumma (€)</th>
@@ -101,6 +102,12 @@
 													<td><strong>${t.tarjousNumero}</strong></td>
 													<td>${t.pvm}</td>
 													<td>${t.voimassaoloPvm}</td>
+													<td>
+														<c:choose>
+															<c:when test="${t.hyvaksytty}"><span class="badge text-bg-success">Hyväksytty</span></c:when>
+															<c:otherwise><span class="badge text-bg-secondary">Avoin</span></c:otherwise>
+														</c:choose>
+													</td>
 													<td>
 														<fmt:formatNumber value="${t.verotonYhteensa}"
 															pattern="#,##0.00 €" />

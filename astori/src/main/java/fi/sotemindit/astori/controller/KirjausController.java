@@ -101,6 +101,7 @@ public class KirjausController {
 	@Transactional
 	@PostMapping("/kirjaus/muokkaa/{id}")
 	public String muokkaaKirjausta(@PathVariable Long id, @RequestParam String teksti, @RequestParam Long asiakasId,
+			@RequestParam(value = "tapahtumaPaivamaara", required = false) LocalDate tapahtumaPaivamaara,
 			@RequestParam(value = "linkitettavaId", required = false) Long linkitettavaId,
 			@RequestParam(value = "kirjaustyyppiId", required = false) Long kirjaustyyppiId,
 			HttpSession session, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
@@ -119,6 +120,9 @@ public class KirjausController {
 				.orElseThrow(() -> new IllegalArgumentException("Merkintää ei löytynyt ID-numerolla: " + id));
 
 		kirjaus.setTeksti(teksti);
+		if (tapahtumaPaivamaara != null) {
+			kirjaus.setLuontiaika(tapahtumaPaivamaara.atStartOfDay());
+		}
 
 		Kirjaustyyppi tyyppi = kirjaustyyppiRepository.findById(kirjaustyyppiId).orElse(null);
 		if (tyyppi == null) {

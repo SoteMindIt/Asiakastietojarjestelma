@@ -30,6 +30,16 @@
 				<div class="text-muted"><c:out value="${tarjous.asiakas.nimi}" /></div>
 			</div>
 			<div class="d-flex flex-wrap align-items-center gap-2">
+				<c:choose>
+					<c:when test="${tarjous.hyvaksytty}">
+						<span class="badge text-bg-success">Hyväksytty</span>
+					</c:when>
+					<c:otherwise>
+						<form action="${pageContext.request.contextPath}/tarjous/${tarjous.id}/hyvaksy" method="post" class="m-0">
+							<button type="submit" class="btn btn-success">Merkitse hyväksytyksi</button>
+						</form>
+					</c:otherwise>
+				</c:choose>
 				<a class="btn btn-primary" href="${pageContext.request.contextPath}/tarjous/${tarjous.id}/muokkaa">Muokkaa tarjousta</a>
 				<a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/tarjous/${tarjous.id}/lataa-pdf">Lataa PDF</a>
 				<form action="${pageContext.request.contextPath}/tarjous/${tarjous.id}/poista" method="post"

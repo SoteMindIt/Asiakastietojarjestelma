@@ -19,6 +19,8 @@ public class Tarjous {
 	private String tarjousNumero;
 	private LocalDate pvm;
 	private LocalDate voimassaoloPvm;
+	@Column(nullable = false, columnDefinition = "boolean default false")
+	private boolean hyvaksytty;
 	private java.math.BigDecimal verotonYhteensa;
 	private java.math.BigDecimal alvYhteensa;
 	private java.math.BigDecimal verollinenYhteensa;
@@ -72,6 +74,14 @@ public class Tarjous {
 
 	public void setVoimassaoloPvm(LocalDate voimassaoloPvm) {
 		this.voimassaoloPvm = voimassaoloPvm;
+	}
+
+	public boolean isHyvaksytty() {
+		return hyvaksytty;
+	}
+
+	public void setHyvaksytty(boolean hyvaksytty) {
+		this.hyvaksytty = hyvaksytty;
 	}
 
 	public BigDecimal getVerotonYhteensa() {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import fi.sotemindit.astori.model.Asiakas;
 import fi.sotemindit.astori.model.Kirjaus;
@@ -64,9 +65,9 @@ class KirjausControllerTest {
 		asiakas.setNimi("Asiakas Oy");
 		kirjaustyyppi = new Kirjaustyyppi("Sovittu asia", "#123456");
 		kirjaustyyppi.setId(3L);
-		when(asiakasRepository.findById(7L)).thenReturn(Optional.of(asiakas));
+		lenient().when(asiakasRepository.findById(7L)).thenReturn(Optional.of(asiakas));
 		when(kirjaustyyppiRepository.findById(3L)).thenReturn(Optional.of(kirjaustyyppi));
-		when(kirjausRepository.save(any(Kirjaus.class)))
+		lenient().when(kirjausRepository.save(any(Kirjaus.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 	}
 
@@ -81,5 +82,28 @@ class KirjausControllerTest {
 		ArgumentCaptor<Kirjaus> kirjausCaptor = ArgumentCaptor.forClass(Kirjaus.class);
 		verify(kirjausRepository).save(kirjausCaptor.capture());
 		assertEquals(LocalDateTime.of(2026, 11, 20, 0, 0), kirjausCaptor.getValue().getLuontiaika());
+	}
+
+	@Test
+	void updatesEventDateWhenEditingLogEntry() {
+		Kirjaus kirjaus = new Kirjaus();
+		kirjaus.setId(15L);
+		kirjaus.setTeksti("Vanha teksti");
+		kirjaus.setLuontiaika(LocalDateTime.of(2026, 11, 20, 0, 0));
+		when(kirjausRepository.findById(15L)).thenReturn(Optional.of(kirjaus));
+
+		String result = controller.muokkaaKirjausta(
+				15L,
+				"Päivitetty teksti",
+				7L,
+				LocalDate.of(2026, 12, 2),
+				null,
+				3L,
+				session,
+				redirectAttributes);
+
+		assertEquals("redirect:/asiakas/7", result);
+		assertEquals(LocalDateTime.of(2026, 12, 2, 0, 0), kirjaus.getLuontiaika());
+		verify(kirjausRepository).save(kirjaus);
 	}
 }

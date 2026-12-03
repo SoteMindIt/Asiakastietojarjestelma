@@ -352,6 +352,23 @@ body {
 												style="white-space: pre-line; line-height: 1.4;">
 												<c:out value="${mp.teksti}" />
 											</p>
+											<div class="d-flex justify-content-end gap-2 mt-2">
+												<button type="button"
+													class="btn btn-sm btn-link text-primary text-decoration-none py-0 px-1 muokkaa-muistiinpano-btn"
+													data-id="${mp.id}"
+													data-teksti="<c:out value='${mp.teksti}'/>"
+													data-paivamaara="${mp.luontiaika.toString().substring(0, 10)}">
+													Muokkaa
+												</button>
+												<form action="${pageContext.request.contextPath}/muistiinpano/${mp.id}/poista"
+													method="post" class="d-inline"
+													onsubmit="return confirm('Haluatko varmasti poistaa tämän muistiinpanon?');">
+													<button type="submit"
+														class="btn btn-sm btn-link text-danger text-decoration-none py-0 px-1">
+														Poista
+													</button>
+												</form>
+											</div>
 										</div>
 									</c:forEach>
 
@@ -390,6 +407,12 @@ body {
 				<form action="${pageContext.request.contextPath}/lisaa-muistiinpano"
 					method="post">
 					<div class="modal-body p-4 text-start">
+						<div class="mb-3">
+							<label for="mpPaivamaara"
+								class="form-label fw-semibold text-secondary small">Päivämäärä *</label>
+							<input type="date" class="form-control" id="mpPaivamaara"
+								name="paivamaara" value="<%= java.time.LocalDate.now() %>" required>
+						</div>
 						<div class="mb-1">
 							<label for="mpTeksti"
 								class="form-label fw-semibold text-secondary small">Muistiinpanon
@@ -399,6 +422,7 @@ body {
 								placeholder="Kirjoita tähän yleinen muistettava asia..."></textarea>
 						</div>
 					</div>
+
 					<div class="modal-footer bg-light">
 						<button type="button" class="btn btn-secondary"
 							data-bs-dismiss="modal">Peruuta</button>
@@ -406,6 +430,43 @@ body {
 							etusivulle</button>
 					</div>
 				</form>
+			</div>
+		</div>
+
+		<div class="modal fade" id="muokkaaMuistiinpanoModal" tabindex="-1"
+			aria-labelledby="muokkaaMuistiinpanoModalLabel" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content border-0 shadow-lg">
+					<div class="modal-header bg-primary text-white">
+						<h5 class="modal-title fw-bold" id="muokkaaMuistiinpanoModalLabel">
+							Muokkaa yleistä muistiinpanoa
+						</h5>
+						<button type="button" class="btn-close btn-close-white"
+							data-bs-dismiss="modal" aria-label="Sulje"></button>
+					</div>
+					<form id="muokkaaMuistiinpanoForm" method="post" action="">
+						<div class="modal-body p-4 text-start">
+							<div class="mb-3">
+								<label for="muokkaaMpPaivamaara"
+									class="form-label fw-semibold text-secondary small">Päivämäärä *</label>
+								<input type="date" class="form-control" id="muokkaaMpPaivamaara"
+									name="paivamaara" required>
+							</div>
+							<div class="mb-1">
+								<label for="muokkaaMpTeksti"
+									class="form-label fw-semibold text-secondary small">Muistiinpanon
+									tai muistilistan sisältö *</label>
+								<textarea class="form-control" id="muokkaaMpTeksti" name="teksti"
+									rows="5" required></textarea>
+							</div>
+						</div>
+						<div class="modal-footer bg-light">
+							<button type="button" class="btn btn-secondary"
+								data-bs-dismiss="modal">Peruuta</button>
+							<button type="submit" class="btn btn-primary fw-bold">Tallenna muutokset</button>
+						</div>
+					</form>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -453,6 +514,11 @@ body {
 														href="${pageContext.request.contextPath}/tarjous/${tarjous.id}">Tarkastele</a>
 													<a class="btn btn-sm btn-primary"
 														href="${pageContext.request.contextPath}/tarjous/${tarjous.id}/muokkaa">Muokkaa</a>
+													<form action="${pageContext.request.contextPath}/tarjous/${tarjous.id}/hyvaksy"
+														method="post" class="d-inline">
+														<input type="hidden" name="etusivulta" value="true">
+														<button type="submit" class="btn btn-sm btn-success">Hyväksy</button>
+													</form>
 												</td>
 											</tr>
 										</c:forEach>
@@ -539,6 +605,10 @@ body {
 		</div>
 	</div>
 
+	<!-- GLOBAALI BOOTSTRAP 5 SIVUSKRIPTI -->
+	<script
+		src="${pageContext.request.contextPath}/resources/bootstrap.bundle.min.js"></script>
+
 	<!-- JAVASCRIPT-FUNKTIOT ELEMENTTIEN DYNAAMISELLE TÄYTÖLLE -->
 	<script>
 	function avaaMuokkausModal(id, otsikko, tyyppiId, ajankohta, asiakasId) {
@@ -568,10 +638,23 @@ body {
 		var modal = bootstrap.Modal.getOrCreateInstance(modalElement);
 		modal.show();
 	}
+
+	document.querySelectorAll('.muokkaa-muistiinpano-btn').forEach(function(btn) {
+		btn.addEventListener('click', function() {
+			var id = this.getAttribute('data-id');
+			var teksti = this.getAttribute('data-teksti');
+			var paivamaara = this.getAttribute('data-paivamaara');
+			var form = document.getElementById('muokkaaMuistiinpanoForm');
+			if (form) {
+				form.action = '${pageContext.request.contextPath}/muistiinpano/' + id + '/muokkaa';
+			}
+			document.getElementById('muokkaaMpTeksti').value = teksti || '';
+			document.getElementById('muokkaaMpPaivamaara').value = paivamaara || '';
+			var modalElement = document.getElementById('muokkaaMuistiinpanoModal');
+			bootstrap.Modal.getOrCreateInstance(modalElement).show();
+		});
+	});
 	</script>
 
-	<!-- GLOBAALI BOOTSTRAP 5 SIVUSKRIPTI -->
-	<script
-		src="${pageContext.request.contextPath}/resources/bootstrap.bundle.min.js"></script>
 </body>
 </html>
