@@ -13,9 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import fi.sotemindit.astori.model.Asiakas;
+import fi.sotemindit.astori.model.AsiakkaanTila;
 import fi.sotemindit.astori.model.Hyvinvointialue;
 import fi.sotemindit.astori.model.Kayttaja;
 
@@ -88,6 +90,35 @@ class AsiakasRepositoryTest {
 				fi.sotemindit.astori.model.Potilastietojarjestelma.HILKKA,
 				fi.sotemindit.astori.model.Potilastietojarjestelma.APOTTI),
 				asiakasRepository.findById(asiakasId).orElseThrow().getPotilastietojarjestelmat());
+	}
+
+	@Test
+	@Transactional
+	void unpagedSearchReturnsEveryMatchingCustomer() {
+		String tunnus = "unpaged-customer-print-" + UUID.randomUUID();
+		Kayttaja kayttaja = kayttajaRepository.save(new Kayttaja(tunnus, "password-hash",
+				"Testi", "Käyttäjä", "test@example.com", "0401234567"));
+		List<Asiakas> asiakkaat = new java.util.ArrayList<>();
+		for (int indeksi = 0; indeksi < 12; indeksi++) {
+			Asiakas asiakas = new Asiakas();
+			asiakas.setNimi("Tuloste asiakas " + indeksi);
+			asiakas.setKayttaja(kayttaja);
+			asiakas.setTila(AsiakkaanTila.AKTIIVINEN);
+			asiakas.setKotihoitoyritys(true);
+			asiakkaat.add(asiakas);
+		}
+		Asiakas suodatettuPois = new Asiakas();
+		suodatettuPois.setNimi("Tuloste asiakas, ei kotihoitoa");
+		suodatettuPois.setKayttaja(kayttaja);
+		suodatettuPois.setTila(AsiakkaanTila.AKTIIVINEN);
+		asiakkaat.add(suodatettuPois);
+		asiakasRepository.saveAllAndFlush(asiakkaat);
+
+		List<Asiakas> tulokset = asiakasRepository.haeSuodattimilla(
+				tunnus, AsiakkaanTila.AKTIIVINEN, null, true, false, "Tuloste asiakas",
+				Pageable.unpaged()).getContent();
+
+		assertEquals(12, tulokset.size());
 	}
 
 	private void tallennaAsiakas(Kayttaja kayttaja, String nimi, boolean kotihoito, boolean asumispalvelut) {

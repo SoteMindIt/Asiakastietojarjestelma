@@ -1,5 +1,6 @@
 package fi.sotemindit.astori.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -21,6 +22,8 @@ public class Yhteyshenkilo {
 	private String rooli;
 	private String sahkoposti;
 	private String puhelin;
+	@Column(name = "organisaation_paayhteyshenkilo")
+	private Boolean organisaationPaayhteyshenkilo = false;
 	// Relaatio: Monta yhteyshenkilöä voi kuulua yhdelle asiakkaalle
 	@ManyToOne
 	@JoinColumn(name = "asiakas_id", nullable = false)
@@ -95,6 +98,13 @@ public class Yhteyshenkilo {
 		this.puhelin = puhelin;
 	}
 
+	public Boolean getOrganisaationPaayhteyshenkilo() {
+		return organisaationPaayhteyshenkilo;
+	}
+
+	public void setOrganisaationPaayhteyshenkilo(Boolean organisaationPaayhteyshenkilo) {
+		this.organisaationPaayhteyshenkilo = organisaationPaayhteyshenkilo;
+	}
 
 	public Asiakas getAsiakas() {
 		return asiakas;

@@ -112,8 +112,11 @@
 
 						<div class="col-12 d-flex justify-content-end">
 							<div class="d-flex gap-2">
-								<button type="submit" class="btn btn-lg btn-primary fw-bold w-100">
+								<button type="submit" class="btn btn-lg btn-primary fw-bold flex-fill">
 									🔍 Hae</button>
+								<button type="submit" formaction="${pageContext.request.contextPath}/asiakkaat/tulosta"
+									formmethod="get" class="btn btn-lg btn-outline-primary fw-bold flex-fill">
+									Tulosta PDF</button>
 								<c:if test="${not empty haku or not empty valittuAlue or not empty valittuTila or valittuKotihoito or valittuAsumispalvelu}">
 									<a href="${pageContext.request.contextPath}/asiakkaat"
 										class="btn btn-lg btn-outline-secondary d-flex align-items-center justify-content-center px-3 fw-bold"

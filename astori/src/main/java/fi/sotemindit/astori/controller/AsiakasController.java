@@ -55,6 +55,7 @@ import fi.sotemindit.astori.repository.LokiRepository;
 import fi.sotemindit.astori.repository.YritystiedotRepository;
 import fi.sotemindit.astori.repository.TehtavaRepository;
 import fi.sotemindit.astori.service.SopimusPdfPalvelu;
+import fi.sotemindit.astori.service.AsiakasTulostePdfPalvelu;
 
 import com.lowagie.text.DocumentException;
 
@@ -96,6 +97,9 @@ public class AsiakasController {
 	@Autowired
 	private SopimusPdfPalvelu sopimusPdfPalvelu;
 
+	@Autowired
+	private AsiakasTulostePdfPalvelu asiakasTulostePdfPalvelu;
+
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@Autowired
@@ -124,26 +128,9 @@ public class AsiakasController {
 					org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, "nimi"));
 			Page<Asiakas> asiakasSivu;
 
-			// Siistitään hakumuuttujat
-			String hakusana = (haku != null && !haku.trim().isEmpty()) ? haku.trim() : null;
-
-			Hyvinvointialue valittuAlue = null;
-			if (alue != null && !alue.trim().isEmpty()) {
-				try {
-					valittuAlue = Hyvinvointialue.valueOf(alue.trim());
-				} catch (IllegalArgumentException e) {
-					valittuAlue = null;
-				}
-			}
-
-			AsiakkaanTila valittuTila = null;
-			if (tila != null && !tila.trim().isEmpty()) {
-				try {
-					valittuTila = AsiakkaanTila.valueOf(tila.trim());
-				} catch (IllegalArgumentException e) {
-					valittuTila = null;
-				}
-			}
+			String hakusana = siistiHakusana(haku);
+			Hyvinvointialue valittuAlue = valittuHyvinvointialue(alue);
+			AsiakkaanTila valittuTila = valittuAsiakkaanTila(tila);
 
 			asiakasSivu = asiakasRepository.haeSuodattimilla(istuntoTunnus, valittuTila, valittuAlue,
 					kotihoito, asumispalvelu, hakusana != null ? hakusana : "", pageable);
@@ -165,6 +152,58 @@ public class AsiakasController {
 
 			return "asiakkaat";
 		}
+
+	@GetMapping("/asiakkaat/tulosta")
+	public ResponseEntity<byte[]> tulostaAsiakkaat(jakarta.servlet.http.HttpSession session,
+			@RequestParam(value = "haku", required = false) String haku,
+			@RequestParam(value = "alue", required = false) String alue,
+			@RequestParam(value = "tila", required = false) String tila,
+			@RequestParam(value = "kotihoito", defaultValue = "false") boolean kotihoito,
+			@RequestParam(value = "asumispalvelu", defaultValue = "false") boolean asumispalvelu)
+			throws IOException, DocumentException {
+		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
+		if (istuntoTunnus == null) {
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+		}
+
+		String hakusana = siistiHakusana(haku);
+		Page<Asiakas> asiakasTulos = asiakasRepository.haeSuodattimilla(
+				istuntoTunnus, valittuAsiakkaanTila(tila), valittuHyvinvointialue(alue), kotihoito,
+				asumispalvelu, hakusana == null ? "" : hakusana, Pageable.unpaged());
+		List<Asiakas> asiakkaat = asiakasTulos.getContent();
+		byte[] pdf = asiakasTulostePdfPalvelu.luoPdf(asiakkaat);
+		HttpHeaders otsakkeet = new HttpHeaders();
+		otsakkeet.setContentType(MediaType.APPLICATION_PDF);
+		otsakkeet.setContentDisposition(ContentDisposition.attachment().filename("asiakkaat.pdf").build());
+		otsakkeet.setContentLength(pdf.length);
+		return new ResponseEntity<>(pdf, otsakkeet, HttpStatus.OK);
+	}
+
+	private String siistiHakusana(String haku) {
+		return haku != null && !haku.trim().isEmpty() ? haku.trim() : null;
+	}
+
+	private Hyvinvointialue valittuHyvinvointialue(String alue) {
+		if (alue == null || alue.trim().isEmpty()) {
+			return null;
+		}
+		try {
+			return Hyvinvointialue.valueOf(alue.trim());
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	private AsiakkaanTila valittuAsiakkaanTila(String tila) {
+		if (tila == null || tila.trim().isEmpty()) {
+			return null;
+		}
+		try {
+			return AsiakkaanTila.valueOf(tila.trim());
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
 
 	// 2. ASIAKKAAN LISÄYS: Tallentaa uuden asiakkaan tiedot osoitteineen ja
 	// kotisivuineen
@@ -265,6 +304,14 @@ public class AsiakasController {
 				.filter(liite -> "ASIAKASLIITE".equals(liite.getKuvaus()))
 				.toList();
 		List<Yhteyshenkilo> yhteyshenkilot = yhteyshenkiloRepository.findByAsiakasId(id);
+		Yhteyshenkilo organisaationPaayhteyshenkilo = yhteyshenkilot.stream()
+				.filter(henkilo -> Boolean.TRUE.equals(henkilo.getOrganisaationPaayhteyshenkilo()))
+				.findFirst()
+				.orElseGet(() -> yhteyshenkilot.stream()
+						.filter(henkilo -> henkilo.getOrganisaationPaayhteyshenkilo() == null
+								&& henkilo.getPalveluyksikko() == null)
+						.findFirst()
+						.orElse(null));
 		List<Kirjaus> kirjaukset = kirjausRepository.findByAsiakasIdOrderByLuontiaikaDesc(id);
 		List<Tehtava> tehtavat = tehtavaRepository.findByAsiakasIdOrderByValmisAscMaarapaivaAscLuontipaivamaaraDesc(id);
 
@@ -278,6 +325,7 @@ public class AsiakasController {
 		model.addAttribute("asiakasliitteet", asiakasliitteet);
 		model.addAttribute("sopimukset", sopimukset);
 		model.addAttribute("yhteyshenkilot", yhteyshenkilot);
+		model.addAttribute("organisaationPaayhteyshenkilo", organisaationPaayhteyshenkilo);
 		model.addAttribute("kirjaukset", kirjaukset);
 		model.addAttribute("tehtavat", tehtavat);
 		model.addAttribute("ostetutTuotteet", ostetutTuotteet);

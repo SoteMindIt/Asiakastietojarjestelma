@@ -173,6 +173,7 @@ body {
 															method="post" class="text-nowrap">
 															<input type="hidden" name="asiakasId" value="${tehtava.asiakas.id}">
 															<input type="hidden" name="valmis" value="true">
+                                                        <input type="hidden" name="lahde" value="etusivu">
 															<button type="submit" class="btn btn-sm btn-outline-success fw-bold">
 																✓ Tehty
 															</button>

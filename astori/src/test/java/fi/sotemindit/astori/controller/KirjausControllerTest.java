@@ -1,6 +1,7 @@
 package fi.sotemindit.astori.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import fi.sotemindit.astori.repository.LokiRepository;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,24 +74,35 @@ class KirjausControllerTest {
 	}
 
 	@Test
-	void savesHistoricalEventDateWithoutTime() {
+	void savesHistoricalEventDateWithCurrentTime() {
 		LocalDate tapahtumaPaivamaara = LocalDate.of(2026, 11, 20);
+		LocalTime ennenTallennusta = LocalTime.now();
 
 		String result = controller.lisaaKirjaus(7L, "Takautuva merkintä", tapahtumaPaivamaara,
 				false, null, 3L, session, redirectAttributes);
+		LocalTime tallennuksenJalkeen = LocalTime.now();
 
 		assertEquals("redirect:/asiakas/7", result);
 		ArgumentCaptor<Kirjaus> kirjausCaptor = ArgumentCaptor.forClass(Kirjaus.class);
 		verify(kirjausRepository).save(kirjausCaptor.capture());
-		assertEquals(LocalDateTime.of(2026, 11, 20, 0, 0), kirjausCaptor.getValue().getLuontiaika());
+		LocalDateTime luontiaika = kirjausCaptor.getValue().getLuontiaika();
+		assertEquals(tapahtumaPaivamaara, luontiaika.toLocalDate());
+		LocalTime tallennettuKellonaika = luontiaika.toLocalTime();
+		if (tallennuksenJalkeen.isBefore(ennenTallennusta)) {
+			assertTrue(!tallennettuKellonaika.isBefore(ennenTallennusta)
+					|| !tallennettuKellonaika.isAfter(tallennuksenJalkeen));
+		} else {
+			assertTrue(!tallennettuKellonaika.isBefore(ennenTallennusta)
+					&& !tallennettuKellonaika.isAfter(tallennuksenJalkeen));
+		}
 	}
 
 	@Test
-	void updatesEventDateWhenEditingLogEntry() {
+	void preservesEntryTimeWhenEditingEventDate() {
 		Kirjaus kirjaus = new Kirjaus();
 		kirjaus.setId(15L);
 		kirjaus.setTeksti("Vanha teksti");
-		kirjaus.setLuontiaika(LocalDateTime.of(2026, 11, 20, 0, 0));
+		kirjaus.setLuontiaika(LocalDateTime.of(2026, 11, 20, 14, 37));
 		when(kirjausRepository.findById(15L)).thenReturn(Optional.of(kirjaus));
 
 		String result = controller.muokkaaKirjausta(
@@ -103,7 +116,7 @@ class KirjausControllerTest {
 				redirectAttributes);
 
 		assertEquals("redirect:/asiakas/7", result);
-		assertEquals(LocalDateTime.of(2026, 12, 2, 0, 0), kirjaus.getLuontiaika());
+		assertEquals(LocalDateTime.of(2026, 12, 2, 14, 37), kirjaus.getLuontiaika());
 		verify(kirjausRepository).save(kirjaus);
 	}
 }

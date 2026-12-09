@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Optional;
 
 @Controller
@@ -67,7 +68,7 @@ public class KirjausController {
 		uusiKirjaus.setTeksti(teksti);
 		uusiKirjaus.setTarkea(tarkea);
 		uusiKirjaus.setKirjaustyyppi(kirjaustyyppi);
-		uusiKirjaus.setLuontiaika(tapahtumaPaivamaara.atStartOfDay());
+		uusiKirjaus.setLuontiaika(tapahtumaPaivamaara.atTime(LocalTime.now()));
 
 		// Tallennetaan ensin, jotta saadaan ID
 		uusiKirjaus = kirjausRepository.save(uusiKirjaus);
@@ -121,7 +122,10 @@ public class KirjausController {
 
 		kirjaus.setTeksti(teksti);
 		if (tapahtumaPaivamaara != null) {
-			kirjaus.setLuontiaika(tapahtumaPaivamaara.atStartOfDay());
+			LocalTime nykyinenKellonaika = kirjaus.getLuontiaika() == null
+					? LocalTime.now()
+					: kirjaus.getLuontiaika().toLocalTime();
+			kirjaus.setLuontiaika(tapahtumaPaivamaara.atTime(nykyinenKellonaika));
 		}
 
 		Kirjaustyyppi tyyppi = kirjaustyyppiRepository.findById(kirjaustyyppiId).orElse(null);

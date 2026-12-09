@@ -212,7 +212,13 @@
 								<div class="d-flex justify-content-between align-items-center mb-3">
 									<div>
 										<h5 class="text-secondary mb-0 small fw-bold">Asiakaskohtaiset päiväkirjaukset aikajärjestyksessä, uusin ensin</h5>
-										<small class="text-muted">Kirjauksia aikavälillä <c:out value="${alkuPvm}" />–<c:out value="${loppuPvm}" />: ${kirjauksiaYhteensa} kpl</small>
+										<small class="text-muted">
+											Kirjauksia aikavälillä
+											<c:out value="${fn:substring(alkuPvm, 8, 10)}.${fn:substring(alkuPvm, 5, 7)}.${fn:substring(alkuPvm, 0, 4)}" />
+											–<c:out
+												value="${fn:substring(loppuPvm, 8, 10)}.${fn:substring(loppuPvm, 5, 7)}.${fn:substring(loppuPvm, 0, 4)}" />:
+											${kirjauksiaYhteensa} kpl
+										</small>
 									</div>
 									<c:if test="${kaytossaOletus30Pv}">
 										<span
@@ -224,9 +230,13 @@
 
 								<div class="list-group shadow-sm mb-3">
 									<c:forEach var="kj" items="${kirjausRivit}">
+										<c:set var="kirjausAika" value="${kj.luontiaika.toString()}" />
 										<div class="list-group-item p-3 text-start">
 											<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-												<small class="text-muted fw-semibold">${kj.luontiaika.toString().replace('T', ' ').substring(0, 16)}</small>
+												<small class="text-muted fw-semibold">
+													${fn:substring(kirjausAika, 8, 10)}.${fn:substring(kirjausAika, 5, 7)}.${fn:substring(kirjausAika, 0, 4)}
+													${fn:substring(kirjausAika, 11, 16)}
+												</small>
 												<a href="${pageContext.request.contextPath}/asiakas/${kj.asiakas.id}" class="fw-bold text-decoration-none"><c:out value="${kj.asiakas.nimi}" /></a>
 												<c:if test="${kj.kirjaustyyppi != null}">
 													<span class="badge text-white fw-bold" style="background-color: ${kj.kirjaustyyppi.vari};">${kj.kirjaustyyppi.nimi}</span>
@@ -323,8 +333,9 @@
 												<tr>
 													<td class="text-muted text-nowrap">
 														<c:if test="${not empty rivi.aikaleima}">
-															${rivi.aikaleima.toString().replace('T', ' ').substring(0,
-															19)}
+															<c:set var="lokiAika" value="${rivi.aikaleima.toString()}" />
+															${fn:substring(lokiAika, 8, 10)}.${fn:substring(lokiAika, 5, 7)}.${fn:substring(lokiAika, 0, 4)}
+															${fn:substring(lokiAika, 11, 19)}
 														</c:if>
 													</td>
 													<td><span
@@ -654,7 +665,8 @@
 										<tbody>
 											<c:forEach items="${asiakasAjot}" var="ajo">
 												<tr>
-													<td><c:out value="${ajo.paivamaara}" /></td>
+													<c:set var="ajoPaivamaara" value="${ajo.paivamaara.toString()}" />
+													<td>${fn:substring(ajoPaivamaara, 8, 10)}.${fn:substring(ajoPaivamaara, 5, 7)}.${fn:substring(ajoPaivamaara, 0, 4)}</td>
 													<td>
 														<c:choose>
 															<c:when test="${not empty ajo.asiakkaat}">

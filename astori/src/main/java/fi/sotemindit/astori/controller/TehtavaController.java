@@ -106,6 +106,7 @@ public class TehtavaController {
 	public String muutaTehtavanTila(@PathVariable Long tehtavaId,
 			@RequestParam Long asiakasId,
 			@RequestParam(defaultValue = "false") boolean valmis,
+			@RequestParam(required = false) String lahde,
 			HttpSession session) {
 		String kayttaja = haeKirjautunutKayttaja(session);
 		if (kayttaja == null) {
@@ -118,6 +119,9 @@ public class TehtavaController {
 		lokiRepository.save(new Loki(kayttaja, "MUOKKAUS",
 				"Merkitty tehtävä '" + tehtava.getOtsikko() + "' " + (valmis ? "valmiiksi" : "kesken")
 						+ " asiakkaalla (ID: " + asiakasId + ")."));
+		if ("etusivu".equals(lahde)) {
+			return "redirect:/";
+		}
 		return "redirect:/asiakas/" + asiakasId;
 	}
 

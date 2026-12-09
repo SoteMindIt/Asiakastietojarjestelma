@@ -2,6 +2,7 @@ package fi.sotemindit.astori.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import fi.sotemindit.astori.model.Asiakas;
 import fi.sotemindit.astori.model.Kayttaja;
+import fi.sotemindit.astori.model.Loki;
 import fi.sotemindit.astori.model.Tehtava;
 import fi.sotemindit.astori.repository.AsiakasRepository;
 import fi.sotemindit.astori.repository.LokiRepository;
@@ -100,5 +102,28 @@ class TehtavaControllerTest {
 				redirectAttributes);
 
 		assertEquals("redirect:/asiakas/7", result);
+	}
+
+	@Test
+	void marksDashboardTaskCompleteLogsItAndReturnsToDashboard() {
+		Tehtava tehtava = new Tehtava(
+				"Soita asiakkaalle",
+				"Sovi tapaaminen.",
+				LocalDate.of(2026, 12, 1),
+				LocalDate.of(2026, 12, 9),
+				asiakas);
+		tehtava.setId(3L);
+		when(tehtavaRepository.findById(3L)).thenReturn(Optional.of(tehtava));
+
+		String result = controller.muutaTehtavanTila(3L, 7L, true, "etusivu", session);
+
+		assertEquals("redirect:/", result);
+		assertEquals(true, tehtava.isValmis());
+		verify(tehtavaRepository).save(tehtava);
+		ArgumentCaptor<Loki> lokiCaptor = ArgumentCaptor.forClass(Loki.class);
+		verify(lokiRepository, times(1)).save(lokiCaptor.capture());
+		assertEquals("MUOKKAUS", lokiCaptor.getValue().getToiminto());
+		assertEquals("Merkitty tehtävä 'Soita asiakkaalle' valmiiksi asiakkaalla (ID: 7).",
+				lokiCaptor.getValue().getKuvaus());
 	}
 }

@@ -243,19 +243,17 @@
 												Organisaation pääyhteyshenkilö</h6>
 
 											<c:set var="paayhteyshenkiloLoytyi" value="false" />
-											<c:forEach var="h" items="${yhteyshenkilot}">
-												<c:if test="${empty h.palveluyksikko && !paayhteyshenkiloLoytyi}">
-													<div class="text-dark">
-														<div class="fw-bold h6 mb-0">${h.nimi}</div>
-														<div class="text-muted small mb-2">${h.rooli}</div>
-														<div class="small">
-															<div class="mb-1">✉️ ${h.sahkoposti}</div>
-															<div>📞 ${h.puhelin}</div>
-														</div>
+											<c:if test="${not empty organisaationPaayhteyshenkilo}">
+												<div class="text-dark">
+													<div class="fw-bold h6 mb-0">${organisaationPaayhteyshenkilo.nimi}</div>
+													<div class="text-muted small mb-2">${organisaationPaayhteyshenkilo.rooli}</div>
+													<div class="small">
+														<div class="mb-1">✉️ ${organisaationPaayhteyshenkilo.sahkoposti}</div>
+														<div>📞 ${organisaationPaayhteyshenkilo.puhelin}</div>
 													</div>
-													<c:set var="paayhteyshenkiloLoytyi" value="true" />
-												</c:if>
-											</c:forEach>
+												</div>
+												<c:set var="paayhteyshenkiloLoytyi" value="true" />
+											</c:if>
 
 											<c:if test="${!paayhteyshenkiloLoytyi}">
 												<div class="text-muted italic small text-center py-2">
@@ -733,6 +731,13 @@
 																		<strong
 																			class="text-dark small d-block">${h.nimi}</strong>
 
+																		<c:if
+																			test="${organisaationPaayhteyshenkilo != null && h.id == organisaationPaayhteyshenkilo.id}">
+																			<span
+																				class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"
+																				style="font-size: 0.7em;">Pääyhteyshenkilö</span>
+																		</c:if>
+
 																		<!-- Jos henkilö kuuluu tiettyyn palveluyksikköön, näytetään siitä siisti badge -->
 																		<c:if test="${not empty h.palveluyksikko}">
 																			<span
@@ -749,13 +754,23 @@
 																		<div>📞 ${h.puhelin}</div>
 																	</div>
 																</div>
-																<button type="button"
-																	class="btn btn-sm btn-outline-primary py-1 px-2 muokkaa-yh-btn"
-																	data-id="${h.id}" data-nimi="${h.nimi}"
-																	data-rooli="${h.rooli}" data-email="${h.sahkoposti}"
-																	data-puh="${h.puhelin}"
-																	data-palveluyksikko-id="${h.palveluyksikko != null ? h.palveluyksikko.id : ''}"
-																	style="font-size: 0.8em;">Muokkaa</button>
+																<div class="d-flex gap-2">
+																	<button type="button"
+																		class="btn btn-sm btn-outline-primary py-1 px-2 muokkaa-yh-btn"
+																		data-id="${h.id}" data-nimi="${h.nimi}"
+																		data-rooli="${h.rooli}" data-email="${h.sahkoposti}"
+																		data-puh="${h.puhelin}"
+																		data-palveluyksikko-id="${h.palveluyksikko != null ? h.palveluyksikko.id : ''}"
+																		data-organisaation-paayhteyshenkilo="${organisaationPaayhteyshenkilo != null && h.id == organisaationPaayhteyshenkilo.id}"
+																		style="font-size: 0.8em;">Muokkaa</button>
+																	<form action="${pageContext.request.contextPath}/yhteyshenkilo/${h.id}/poista"
+																		method="post" class="d-inline"
+																		onsubmit="return confirm('Haluatko varmasti poistaa yhteyshenkilön?');">
+																		<button type="submit"
+																			class="btn btn-sm btn-outline-danger py-1 px-2"
+																			style="font-size: 0.8em;">Poista</button>
+																	</form>
+																</div>
 															</div>
 														</c:forEach>
 													</div>
@@ -1917,7 +1932,16 @@
 												yksikköä tai siirtää henkilön yrityksen yleisiin yhteystietoihin
 												jättämällä valinnan tyhjäksi.</div>
 										</div>
-
+										<div class="mb-3 pt-2 border-top">
+											<label for="yhOrganisaationPaayhteyshenkilo"
+												class="form-label fw-bold text-secondary small">Yhteyshenkilön asema</label>
+											<select class="form-select" id="yhOrganisaationPaayhteyshenkilo"
+												name="organisaationPaayhteyshenkilo">
+												<option value="false">Tavallinen yhteyshenkilö</option>
+												<option value="true">Organisaation pääyhteyshenkilö</option>
+											</select>
+											<div class="form-text text-muted small">Pääyhteyshenkilö on organisaatiotason yhteyshenkilö. Aiempi pääyhteyshenkilö säilyy tavallisena yhteyshenkilönä.</div>
+										</div>
 									</div>
 									<div class="modal-footer bg-light">
 										<button type="button" class="btn btn-secondary"
@@ -2160,6 +2184,7 @@
 
 								// 🔌 KORJAUS: Varmistetaan 'const' alkuun ja luetaan attribuutti turvallisesti
 								const palveluyksikkoId = this.getAttribute('data-palveluyksikko-id') || "";
+								const onPaayhteyshenkilo = this.getAttribute('data-organisaation-paayhteyshenkilo') || "false";
 
 								const form = document.getElementById('muokkaaYhForm');
 								if (form) form.action = '${pageContext.request.contextPath}/yhteyshenkilo/muokkaa/' + id;
@@ -2173,6 +2198,10 @@
 								const selectYksikko = document.getElementById('yhPalveluyksikko');
 								if (selectYksikko) {
 									selectYksikko.value = palveluyksikkoId;
+								}
+								const selectPaayhteyshenkilo = document.getElementById('yhOrganisaationPaayhteyshenkilo');
+								if (selectPaayhteyshenkilo) {
+									selectPaayhteyshenkilo.value = onPaayhteyshenkilo;
 								}
 
 								if (yhModalOlio) yhModalOlio.show();

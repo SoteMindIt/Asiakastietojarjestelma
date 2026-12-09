@@ -9,8 +9,10 @@ import fi.sotemindit.astori.repository.LokiRepository;
 import fi.sotemindit.astori.repository.PalveluyksikkoRepository;
 import fi.sotemindit.astori.repository.YhteyshenkiloRepository;
 import jakarta.servlet.http.HttpSession;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,9 +65,11 @@ public class YhteyshenkiloController {
 
 	// 🔌 KORJATTU REITTI: Päivittää tiedot JA kytkee dynaamisen palveluyksikkömuutoksen
 	@PostMapping("/yhteyshenkilo/muokkaa/{id}")
+	@Transactional
 	public String muokkaaYhteyshenkilo(@PathVariable Long id, @RequestParam String nimi, @RequestParam String rooli,
 			@RequestParam String sahkoposti, @RequestParam String puhelin, @RequestParam Long asiakasId,
 			@RequestParam(value = "palveluyksikkoId", required = false) Long palveluyksikkoId,
+			@RequestParam(defaultValue = "false") boolean organisaationPaayhteyshenkilo,
 			HttpSession session) {
 
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
@@ -75,6 +79,13 @@ public class YhteyshenkiloController {
 
 		Yhteyshenkilo yh = yhteyshenkiloRepository.findById(id)
 				.orElseThrow(() -> new IllegalArgumentException("Yhteyshenkilöä ei löytynyt ID-numerolla: " + id));
+		Asiakas asiakas = asiakasRepository.findById(asiakasId)
+				.filter(asiakasTietue -> asiakasTietue.getKayttaja() != null
+						&& istuntoTunnus.equals(asiakasTietue.getKayttaja().getKayttajatunnus()))
+				.orElseThrow(() -> new IllegalArgumentException("Asiakasta ei löytynyt."));
+		if (yh.getAsiakas() == null || !asiakasId.equals(yh.getAsiakas().getId())) {
+			throw new IllegalArgumentException("Yhteyshenkilö ei kuulu asiakkaalle.");
+		}
 
 		yh.setNimi(nimi);
 		yh.setRooli(rooli);
@@ -90,12 +101,56 @@ public class YhteyshenkiloController {
 			yh.setPalveluyksikko(null); // Valittiin tyhjä -> katkaistaan suhde yksikköön, siirtyy organisaatiotasolle
 		}
 
-		yhteyshenkiloRepository.save(yh);
+		List<Yhteyshenkilo> asiakkaanYhteyshenkilot = yhteyshenkiloRepository.findByAsiakasId(asiakasId);
+		if (asiakkaanYhteyshenkilot.stream()
+				.noneMatch(henkilo -> Boolean.TRUE.equals(henkilo.getOrganisaationPaayhteyshenkilo()))) {
+			asiakkaanYhteyshenkilot.stream()
+					.filter(henkilo -> henkilo.getOrganisaationPaayhteyshenkilo() == null
+							&& henkilo.getPalveluyksikko() == null)
+					.findFirst()
+					.ifPresent(henkilo -> henkilo.setOrganisaationPaayhteyshenkilo(true));
+		}
+		asiakkaanYhteyshenkilot.forEach(henkilo -> {
+			if (henkilo.getOrganisaationPaayhteyshenkilo() == null) {
+				henkilo.setOrganisaationPaayhteyshenkilo(false);
+			}
+		});
+		if (organisaationPaayhteyshenkilo) {
+			asiakkaanYhteyshenkilot.forEach(henkilo -> henkilo.setOrganisaationPaayhteyshenkilo(false));
+			yh.setPalveluyksikko(null);
+		}
+		yh.setOrganisaationPaayhteyshenkilo(organisaationPaayhteyshenkilo);
+		yhteyshenkiloRepository.saveAll(asiakkaanYhteyshenkilot);
 
-		lokiRepository.save(new Loki(istuntoTunnus, "MUOKKAUS",
-				"Muokattu yhteyshenkilön tietoja ja toimipistesidosta: " + nimi + " (ID: " + id + ") asiakkaalle ID: " + asiakasId));
+		String lokiKuvaus = organisaationPaayhteyshenkilo
+				? "Asetettu organisaation pääyhteyshenkilöksi: " + nimi + " (ID: " + id
+						+ ") asiakkaalle: " + asiakas.getNimi() + "."
+				: "Muokattu yhteyshenkilön tietoja ja toimipistesidosta: " + nimi + " (ID: " + id
+						+ ") asiakkaalle ID: " + asiakasId;
+		lokiRepository.save(new Loki(istuntoTunnus, "MUOKKAUS", lokiKuvaus));
 
 		return "redirect:/asiakas/" + asiakasId;
+	}
+
+	@PostMapping("/yhteyshenkilo/{id}/poista")
+	@Transactional
+	public String poistaYhteyshenkilo(@PathVariable Long id, HttpSession session) {
+		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
+		if (istuntoTunnus == null) {
+			return "redirect:/login";
+		}
+
+		Yhteyshenkilo yhteyshenkilo = yhteyshenkiloRepository.findById(id)
+				.filter(henkilo -> henkilo.getAsiakas() != null
+						&& henkilo.getAsiakas().getKayttaja() != null
+						&& istuntoTunnus.equals(henkilo.getAsiakas().getKayttaja().getKayttajatunnus()))
+				.orElseThrow(() -> new IllegalArgumentException("Yhteyshenkilöä ei löytynyt."));
+
+		Asiakas asiakas = yhteyshenkilo.getAsiakas();
+		lokiRepository.save(new Loki(istuntoTunnus, "POISTO",
+				"Poistettu yhteyshenkilö: " + yhteyshenkilo.getNimi() + " asiakkaalta: " + asiakas.getNimi()));
+		yhteyshenkiloRepository.delete(yhteyshenkilo);
+		return "redirect:/asiakas/" + asiakas.getId();
 	}
 
 }
