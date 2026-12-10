@@ -68,8 +68,7 @@ public class YhteyshenkiloController {
 	@Transactional
 	public String muokkaaYhteyshenkilo(@PathVariable Long id, @RequestParam String nimi, @RequestParam String rooli,
 			@RequestParam String sahkoposti, @RequestParam String puhelin, @RequestParam Long asiakasId,
-			@RequestParam(value = "palveluyksikkoId", required = false) Long palveluyksikkoId,
-			@RequestParam(defaultValue = "false") boolean organisaationPaayhteyshenkilo,
+			@RequestParam(value = "palveluyksikkoId", required = false) String palveluyksikkoValinta,
 			HttpSession session) {
 
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
@@ -86,6 +85,8 @@ public class YhteyshenkiloController {
 		if (yh.getAsiakas() == null || !asiakasId.equals(yh.getAsiakas().getId())) {
 			throw new IllegalArgumentException("Yhteyshenkilö ei kuulu asiakkaalle.");
 		}
+		boolean organisaationPaayhteyshenkilo =
+				"ORGANISAATION_PAAYHTEYSHENKILO".equals(palveluyksikkoValinta);
 
 		yh.setNimi(nimi);
 		yh.setRooli(rooli);
@@ -93,7 +94,10 @@ public class YhteyshenkiloController {
 		yh.setPuhelin(puhelin);
 
 		// 🔌 Päivitetään palveluyksikkörelaatio lomakevalinnan perusteella
-		if (palveluyksikkoId != null && palveluyksikkoId > 0) {
+		if (organisaationPaayhteyshenkilo) {
+			yh.setPalveluyksikko(null);
+		} else if (palveluyksikkoValinta != null && !palveluyksikkoValinta.trim().isEmpty()) {
+			Long palveluyksikkoId = Long.valueOf(palveluyksikkoValinta);
 			Palveluyksikko py = palveluyksikkoRepository.findById(palveluyksikkoId)
 					.orElseThrow(() -> new IllegalArgumentException("Palveluyksikköä ei löytynyt ID:llä: " + palveluyksikkoId));
 			yh.setPalveluyksikko(py);

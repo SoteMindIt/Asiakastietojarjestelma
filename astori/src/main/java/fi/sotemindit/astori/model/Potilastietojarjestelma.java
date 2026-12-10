@@ -11,7 +11,8 @@ public enum Potilastietojarjestelma {
 	OMNI360("Omni360"),
 	SAGA("Saga"),
 	PEGASOS("Pegasos"),
-	MEDIATRI("Mediatri");
+	MEDIATRI("Mediatri"),
+	SOFIA("Sofia");
 
 	private final String nimi;
 

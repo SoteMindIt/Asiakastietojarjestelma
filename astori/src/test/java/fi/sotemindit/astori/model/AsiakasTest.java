@@ -27,6 +27,18 @@ class AsiakasTest {
 	}
 
 	@Test
+	void sofiaVoiValitaPotilastietojarjestelmaksi() {
+		Asiakas asiakas = new Asiakas();
+
+		asiakas.setPotilastietojarjestelmat(List.of(Potilastietojarjestelma.SOFIA));
+
+		assertEquals(List.of(Potilastietojarjestelma.SOFIA),
+				asiakas.getPotilastietojarjestelmat());
+		assertEquals(Potilastietojarjestelma.SOFIA,
+				Potilastietojarjestelma.vanhastaArvosta("Sofia"));
+	}
+
+	@Test
 	void tyhjaValintaPalautuuEiTiedossaVaihtoehdoksi() {
 		Asiakas asiakas = new Asiakas();
 		asiakas.setPotilastietojarjestelmat(List.of());

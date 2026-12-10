@@ -90,7 +90,7 @@ class YhteyshenkiloControllerTest {
 
 		String result = controller.muokkaaYhteyshenkilo(
 				12L, "Uusi pääyhteyshenkilö", "Johtaja", "uusi@example.fi", "0401234567",
-				7L, null, true, session);
+				7L, "ORGANISAATION_PAAYHTEYSHENKILO", session);
 
 		assertEquals("redirect:/asiakas/7", result);
 		assertEquals(false, vanhaPaayhteyshenkilo.getOrganisaationPaayhteyshenkilo());

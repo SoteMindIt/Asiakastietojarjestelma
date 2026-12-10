@@ -1922,25 +1922,14 @@
 												class="form-label fw-bold text-secondary small">Kohdistetaanko
 												tiettyyn palveluyksikköön?</label> <select class="form-select"
 												id="yhPalveluyksikko" name="palveluyksikkoId">
-												<option value="">-- Yleinen organisaatiotason kontakti
+												<option value="">-- Yleinen organisaatiotason yhteyshenkilö
 													--</option>
+												<option value="ORGANISAATION_PAAYHTEYSHENKILO">Organisaation pääyhteyshenkilö</option>
 												<c:forEach var="yksikko" items="${asiakas.palveluyksikot}">
 													<option value="${yksikko.id}">${yksikko.nimi}</option>
 												</c:forEach>
 											</select>
-											<div class="form-text text-muted small">Voit vaihtaa
-												yksikköä tai siirtää henkilön yrityksen yleisiin yhteystietoihin
-												jättämällä valinnan tyhjäksi.</div>
-										</div>
-										<div class="mb-3 pt-2 border-top">
-											<label for="yhOrganisaationPaayhteyshenkilo"
-												class="form-label fw-bold text-secondary small">Yhteyshenkilön asema</label>
-											<select class="form-select" id="yhOrganisaationPaayhteyshenkilo"
-												name="organisaationPaayhteyshenkilo">
-												<option value="false">Tavallinen yhteyshenkilö</option>
-												<option value="true">Organisaation pääyhteyshenkilö</option>
-											</select>
-											<div class="form-text text-muted small">Pääyhteyshenkilö on organisaatiotason yhteyshenkilö. Aiempi pääyhteyshenkilö säilyy tavallisena yhteyshenkilönä.</div>
+											<div class="form-text text-muted small">Valitse tyhjä, jos yhteyshenkilö ei kuulu palveluyksikköön. Pääyhteyshenkilö on organisaatiotason yhteyshenkilö.</div>
 										</div>
 									</div>
 									<div class="modal-footer bg-light">
@@ -2197,11 +2186,9 @@
 								// 🔌 Asetetaan dynaaminen select-valinta kohdalleen
 								const selectYksikko = document.getElementById('yhPalveluyksikko');
 								if (selectYksikko) {
-									selectYksikko.value = palveluyksikkoId;
-								}
-								const selectPaayhteyshenkilo = document.getElementById('yhOrganisaationPaayhteyshenkilo');
-								if (selectPaayhteyshenkilo) {
-									selectPaayhteyshenkilo.value = onPaayhteyshenkilo;
+									selectYksikko.value = onPaayhteyshenkilo === "true"
+										? "ORGANISAATION_PAAYHTEYSHENKILO"
+										: palveluyksikkoId;
 								}
 
 								if (yhModalOlio) yhModalOlio.show();
