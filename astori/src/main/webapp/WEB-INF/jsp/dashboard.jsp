@@ -119,7 +119,7 @@ body {
 						<h6 class="text-secondary fw-semibold mb-1">Avoimet tehtävät</h6>
 						<h3 class="fw-bold text-dark mb-0">${not empty tehtavatLaskuri ? tehtavatLaskuri : '0'}
 							kpl</h3>
-						<small class="text-muted">Kaikki avoimet asiakastehtävät</small>
+						<small class="text-muted">Avoimet tehtävät valitulla aikavälillä</small>
 					</div>
 					<div class="icon-box bg-warning bg-opacity-10 text-warning">📅</div>
 				</div>
@@ -148,6 +148,24 @@ body {
 								aria-labelledby="avoimetTehtavatOtsikko"
 								data-bs-parent="#avoimetTehtavatAccordion">
 								<div class="accordion-body px-0 pb-0">
+									<form action="${pageContext.request.contextPath}/" method="get" class="row g-2 align-items-end px-3 pb-3">
+										<div class="col-sm-5">
+											<label for="tehtavaAlku" class="form-label small fw-semibold">Alkupäivä</label>
+											<input id="tehtavaAlku" name="tehtavaAlku" type="date" class="form-control"
+												value="${tehtavaAlku}" required>
+										</div>
+										<div class="col-sm-5">
+											<label for="tehtavaLoppu" class="form-label small fw-semibold">Loppupäivä</label>
+											<input id="tehtavaLoppu" name="tehtavaLoppu" type="date" class="form-control"
+												value="${tehtavaLoppu}" required>
+										</div>
+										<div class="col-sm-2 d-grid">
+											<button type="submit" class="btn btn-primary">Hae</button>
+										</div>
+									</form>
+									<c:if test="${not empty tehtavaVirhe}">
+										<p class="text-danger small px-3">${tehtavaVirhe}</p>
+									</c:if>
 									<c:choose>
 										<c:when test="${not empty avoimetTehtavat}">
 											<c:forEach var="tehtava" items="${avoimetTehtavat}">
@@ -173,7 +191,9 @@ body {
 															method="post" class="text-nowrap">
 															<input type="hidden" name="asiakasId" value="${tehtava.asiakas.id}">
 															<input type="hidden" name="valmis" value="true">
-                                                        <input type="hidden" name="lahde" value="etusivu">
+															<input type="hidden" name="lahde" value="etusivu">
+															<input type="hidden" name="tehtavaAlku" value="${tehtavaAlku}">
+															<input type="hidden" name="tehtavaLoppu" value="${tehtavaLoppu}">
 															<button type="submit" class="btn btn-sm btn-outline-success fw-bold">
 																✓ Tehty
 															</button>

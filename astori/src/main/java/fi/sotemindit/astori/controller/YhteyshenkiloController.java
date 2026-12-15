@@ -34,10 +34,11 @@ public class YhteyshenkiloController {
 
 	// Siirretty AsiakasControllerista: Yleisen yhteyshenkilön lisäys
 	@PostMapping("/asiakas/{asiakasId}/lisaa-yhteyshenkilo")
+	@Transactional
 	public String lisaaYhteyshenkilo(HttpSession session, @PathVariable Long asiakasId,
 			@RequestParam String nimi, @RequestParam String rooli, @RequestParam String sahkoposti,
 			@RequestParam String puhelin,
-			@RequestParam(value = "palveluyksikkoId", required = false) Long palveluyksikkoId) {
+			@RequestParam(value = "palveluyksikkoId", required = false) String palveluyksikkoValinta) {
 
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
 		if (istuntoTunnus == null) {
@@ -46,9 +47,17 @@ public class YhteyshenkiloController {
 		Asiakas asiakas = asiakasRepository.findById(asiakasId)
 				.orElseThrow(() -> new IllegalArgumentException("Asiakasta ei löytynyt"));
 
+		boolean organisaationPaayhteyshenkilo =
+				"ORGANISAATION_PAAYHTEYSHENKILO".equals(palveluyksikkoValinta);
 		Yhteyshenkilo uusiHenkilo;
-
-		if (palveluyksikkoId != null && palveluyksikkoId > 0) {
+		if (organisaationPaayhteyshenkilo) {
+			uusiHenkilo = new Yhteyshenkilo(nimi, rooli, sahkoposti, puhelin, asiakas);
+			List<Yhteyshenkilo> asiakkaanYhteyshenkilot = yhteyshenkiloRepository.findByAsiakasId(asiakasId);
+			asiakkaanYhteyshenkilot.forEach(henkilo -> henkilo.setOrganisaationPaayhteyshenkilo(false));
+			yhteyshenkiloRepository.saveAll(asiakkaanYhteyshenkilot);
+			uusiHenkilo.setOrganisaationPaayhteyshenkilo(true);
+		} else if (palveluyksikkoValinta != null && !palveluyksikkoValinta.trim().isEmpty()) {
+			Long palveluyksikkoId = Long.valueOf(palveluyksikkoValinta);
 			Palveluyksikko py = palveluyksikkoRepository.findById(palveluyksikkoId)
 					.orElseThrow(() -> new IllegalArgumentException("Palveluyksikköä ei löytynyt ID:llä: " + palveluyksikkoId));
 			uusiHenkilo = new Yhteyshenkilo(nimi, rooli, sahkoposti, puhelin, asiakas, py);
@@ -57,8 +66,10 @@ public class YhteyshenkiloController {
 		}
 		yhteyshenkiloRepository.save(uusiHenkilo);
 		
-		lokiRepository.save(new Loki(istuntoTunnus, "LISÄYS",
-				"Lisätty yhteyshenkilö: " + nimi + " asiakkaalle: " + asiakas.getNimi()));
+		String lokiKuvaus = organisaationPaayhteyshenkilo
+				? "Lisätty organisaation pääyhteyshenkilö: " + nimi + " asiakkaalle: " + asiakas.getNimi()
+				: "Lisätty yhteyshenkilö: " + nimi + " asiakkaalle: " + asiakas.getNimi();
+		lokiRepository.save(new Loki(istuntoTunnus, "LISÄYS", lokiKuvaus));
 
 		return "redirect:/asiakas/" + asiakasId;
 	}

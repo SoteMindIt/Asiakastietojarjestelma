@@ -2,10 +2,14 @@ package fi.sotemindit.astori.controller;
 
 import fi.sotemindit.astori.model.Loki;
 import fi.sotemindit.astori.model.Yhteistyotaho;
+import fi.sotemindit.astori.model.YhteistyotahoKirjaus;
 import fi.sotemindit.astori.repository.LokiRepository;
 import fi.sotemindit.astori.repository.YhteistyotahoRepository;
+import fi.sotemindit.astori.repository.YhteistyotahoKirjausRepository;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +30,9 @@ public class YhteistyotahoController {
 	@Autowired
 	private LokiRepository lokiRepository;
 
+	@Autowired
+	private YhteistyotahoKirjausRepository yhteistyotahoKirjausRepository;
+
 	@GetMapping("/yhteistyotahot")
 	public String listaaYhteistyotahot(HttpSession session, Model model) {
 		if (session.getAttribute("kirjautunutKayttaja") == null) {
@@ -33,8 +40,36 @@ public class YhteistyotahoController {
 		}
 
 		List<Yhteistyotaho> yhteistyotahot = yhteistyotahoRepository.findAllByOrderByNimiAsc();
+		Map<Long, List<YhteistyotahoKirjaus>> kirjaukset = new LinkedHashMap<>();
+		for (Yhteistyotaho yhteistyotaho : yhteistyotahot) {
+			kirjaukset.put(yhteistyotaho.getId(),
+					yhteistyotahoKirjausRepository.findByYhteistyotahoIdOrderByLuontiaikaDesc(yhteistyotaho.getId()));
+		}
 		model.addAttribute("yhteistyotahot", yhteistyotahot);
+		model.addAttribute("yhteistyotahoKirjaukset", kirjaukset);
 		return "yhteistyotahot";
+	}
+
+	@PostMapping("/yhteistyotahot/{id}/kirjaus")
+	public String lisaaKirjaus(@PathVariable Long id,
+			@RequestParam String teksti,
+			HttpSession session) {
+		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
+		if (istuntoTunnus == null) {
+			return "redirect:/login";
+		}
+		if (teksti == null || teksti.isBlank()) {
+			return "redirect:/yhteistyotahot?error=kirjaus";
+		}
+
+		Yhteistyotaho yhteistyotaho = haeYhteistyotaho(id);
+		YhteistyotahoKirjaus kirjaus = new YhteistyotahoKirjaus(
+				yhteistyotaho, teksti.trim(), istuntoTunnus);
+		yhteistyotahoKirjausRepository.save(kirjaus);
+		lokiRepository.save(new Loki(istuntoTunnus, "LISÄYS",
+				"Lisätty kirjaus yhteistyötaholle '" + yhteistyotaho.getNimi()
+						+ "' (ID: " + id + ")."));
+		return "redirect:/yhteistyotahot?success=kirjaus";
 	}
 
 	@PostMapping("/yhteistyotahot/lisaa")

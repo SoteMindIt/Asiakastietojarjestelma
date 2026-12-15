@@ -6,6 +6,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.CascadeType;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "yhteistyotahot")
@@ -27,6 +31,9 @@ public class Yhteistyotaho {
 
 	@Column(columnDefinition = "TEXT")
 	private String selite;
+
+	@OneToMany(mappedBy = "yhteistyotaho", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<YhteistyotahoKirjaus> kirjaukset = new ArrayList<>();
 
 	public Long getId() {
 		return id;
@@ -82,5 +89,13 @@ public class Yhteistyotaho {
 
 	public void setSelite(String selite) {
 		this.selite = selite;
+	}
+
+	public List<YhteistyotahoKirjaus> getKirjaukset() {
+		return kirjaukset;
+	}
+
+	public void setKirjaukset(List<YhteistyotahoKirjaus> kirjaukset) {
+		this.kirjaukset = kirjaukset;
 	}
 }

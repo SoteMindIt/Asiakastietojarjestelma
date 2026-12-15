@@ -10,6 +10,8 @@ import fi.sotemindit.astori.model.Loki;
 import fi.sotemindit.astori.model.Yhteistyotaho;
 import fi.sotemindit.astori.repository.LokiRepository;
 import fi.sotemindit.astori.repository.YhteistyotahoRepository;
+import fi.sotemindit.astori.repository.YhteistyotahoKirjausRepository;
+import fi.sotemindit.astori.model.YhteistyotahoKirjaus;
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +32,9 @@ class YhteistyotahoControllerTest {
 	private LokiRepository lokiRepository;
 
 	@Mock
+	private YhteistyotahoKirjausRepository yhteistyotahoKirjausRepository;
+
+	@Mock
 	private HttpSession session;
 
 	private YhteistyotahoController controller;
@@ -39,6 +44,7 @@ class YhteistyotahoControllerTest {
 		controller = new YhteistyotahoController();
 		ReflectionTestUtils.setField(controller, "yhteistyotahoRepository", yhteistyotahoRepository);
 		ReflectionTestUtils.setField(controller, "lokiRepository", lokiRepository);
+		ReflectionTestUtils.setField(controller, "yhteistyotahoKirjausRepository", yhteistyotahoKirjausRepository);
 		when(session.getAttribute("kirjautunutKayttaja")).thenReturn("kayttaja");
 	}
 
@@ -107,6 +113,26 @@ class YhteistyotahoControllerTest {
 
 		assertEquals("redirect:/yhteistyotahot?success=deleted", result);
 		verify(yhteistyotahoRepository).delete(yhteistyotaho);
+		verify(lokiRepository).save(any(Loki.class));
+	}
+
+	@Test
+	void addsJournalEntryToExistingPartner() {
+		Yhteistyotaho yhteistyotaho = new Yhteistyotaho();
+		yhteistyotaho.setId(12L);
+		yhteistyotaho.setNimi("Yhteistyökumppani");
+		when(yhteistyotahoRepository.findById(12L)).thenReturn(Optional.of(yhteistyotaho));
+
+		String result = controller.lisaaKirjaus(12L, " Sovittu yhteydenotto ", session);
+
+		assertEquals("redirect:/yhteistyotahot?success=kirjaus", result);
+		ArgumentCaptor<YhteistyotahoKirjaus> kirjausCaptor =
+				ArgumentCaptor.forClass(YhteistyotahoKirjaus.class);
+		verify(yhteistyotahoKirjausRepository).save(kirjausCaptor.capture());
+		YhteistyotahoKirjaus tallennettu = kirjausCaptor.getValue();
+		assertEquals("Sovittu yhteydenotto", tallennettu.getTeksti());
+		assertEquals("kayttaja", tallennettu.getKayttajatunnus());
+		assertEquals(yhteistyotaho, tallennettu.getYhteistyotaho());
 		verify(lokiRepository).save(any(Loki.class));
 	}
 }

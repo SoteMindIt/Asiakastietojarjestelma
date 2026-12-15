@@ -108,6 +108,16 @@ public class TehtavaController {
 			@RequestParam(defaultValue = "false") boolean valmis,
 			@RequestParam(required = false) String lahde,
 			HttpSession session) {
+		return muutaTehtavanTila(tehtavaId, asiakasId, valmis, lahde, null, null, session);
+	}
+
+	public String muutaTehtavanTila(@PathVariable Long tehtavaId,
+			@RequestParam Long asiakasId,
+			@RequestParam(defaultValue = "false") boolean valmis,
+			@RequestParam(required = false) String lahde,
+			@RequestParam(required = false) LocalDate tehtavaAlku,
+			@RequestParam(required = false) LocalDate tehtavaLoppu,
+			HttpSession session) {
 		String kayttaja = haeKirjautunutKayttaja(session);
 		if (kayttaja == null) {
 			return "redirect:/login";
@@ -120,6 +130,9 @@ public class TehtavaController {
 				"Merkitty tehtävä '" + tehtava.getOtsikko() + "' " + (valmis ? "valmiiksi" : "kesken")
 						+ " asiakkaalla (ID: " + asiakasId + ")."));
 		if ("etusivu".equals(lahde)) {
+			if (tehtavaAlku != null && tehtavaLoppu != null) {
+				return "redirect:/?tehtavaAlku=" + tehtavaAlku + "&tehtavaLoppu=" + tehtavaLoppu;
+			}
 			return "redirect:/";
 		}
 		return "redirect:/asiakas/" + asiakasId;

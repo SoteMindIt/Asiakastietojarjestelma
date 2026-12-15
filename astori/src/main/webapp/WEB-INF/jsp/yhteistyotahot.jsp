@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <!DOCTYPE html>
 <html lang="fi">
 <head>
@@ -38,8 +39,14 @@
 		<c:if test="${param.success == 'deleted'}">
 			<div class="alert alert-success" role="status">Yhteistyötaho poistettu.</div>
 		</c:if>
+		<c:if test="${param.success == 'kirjaus'}">
+			<div class="alert alert-success" role="status">Kirjaus tallennettu yhteistyötaholle.</div>
+		</c:if>
 		<c:if test="${param.error == 'nimi'}">
 			<div class="alert alert-danger" role="alert">Nimi on pakollinen.</div>
+		</c:if>
+		<c:if test="${param.error == 'kirjaus'}">
+			<div class="alert alert-danger" role="alert">Kirjaus ei voi olla tyhjä.</div>
 		</c:if>
 
 		<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -76,6 +83,13 @@
 							<td><c:out value="${yhteistyotaho.yritys}" /></td>
 							<td><c:out value="${yhteistyotaho.selite}" /></td>
 							<td class="text-end text-nowrap">
+								<button type="button" class="btn btn-sm btn-outline-secondary"
+									data-bs-toggle="collapse"
+									data-bs-target="#kirjaukset-${yhteistyotaho.id}"
+									aria-expanded="false"
+									aria-controls="kirjaukset-${yhteistyotaho.id}">
+									Kirjaukset
+								</button>
 								<button type="button" class="btn btn-sm btn-outline-primary"
 									data-bs-toggle="modal" data-bs-target="#muokkaaYhteistyotahoModal"
 									data-id="${yhteistyotaho.id}"
@@ -90,6 +104,56 @@
 									onsubmit="return confirm('Haluatko varmasti poistaa tämän yhteistyötahon?');">
 									<button type="submit" class="btn btn-sm btn-outline-danger">Poista</button>
 								</form>
+							</td>
+						</tr>
+						<tr>
+							<td colspan="7" class="p-0 border-0">
+								<div class="collapse" id="kirjaukset-${yhteistyotaho.id}">
+									<div class="border-top bg-light p-3">
+										<form action="${pageContext.request.contextPath}/yhteistyotahot/${yhteistyotaho.id}/kirjaus"
+											method="post" class="mb-3">
+											<label class="form-label fw-semibold" for="kirjaus-${yhteistyotaho.id}">
+												Lisää kirjaus
+											</label>
+											<textarea class="form-control" id="kirjaus-${yhteistyotaho.id}"
+												name="teksti" rows="3" required></textarea>
+											<div class="d-flex justify-content-end mt-2">
+												<button type="submit" class="btn btn-primary btn-sm fw-bold">
+													Tallenna kirjaus
+												</button>
+											</div>
+										</form>
+
+										<c:set var="tahonKirjaukset"
+											value="${yhteistyotahoKirjaukset[yhteistyotaho.id]}" />
+										<c:choose>
+											<c:when test="${not empty tahonKirjaukset}">
+												<div class="list-group">
+													<c:forEach var="kirjaus" items="${tahonKirjaukset}">
+														<c:set var="kirjausAika" value="${kirjaus.luontiaika.toString()}" />
+														<div class="list-group-item">
+															<div class="d-flex justify-content-between gap-3 mb-1">
+																<small class="text-muted fw-semibold">
+																	${fn:substring(kirjausAika, 8, 10)}.${fn:substring(kirjausAika, 5, 7)}.${fn:substring(kirjausAika, 0, 4)}
+																	${fn:substring(kirjausAika, 11, 16)}
+																</small>
+																<small class="text-muted">
+																	<c:out value="${kirjaus.kayttajatunnus}" />
+																</small>
+															</div>
+															<div class="text-dark" style="white-space: pre-line;">
+																<c:out value="${kirjaus.teksti}" />
+															</div>
+														</div>
+													</c:forEach>
+												</div>
+											</c:when>
+											<c:otherwise>
+												<div class="text-muted small">Yhteistyötaholla ei ole vielä kirjauksia.</div>
+											</c:otherwise>
+										</c:choose>
+									</div>
+								</div>
 							</td>
 						</tr>
 					</c:forEach>

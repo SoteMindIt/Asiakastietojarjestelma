@@ -1863,6 +1863,7 @@
 												name="palveluyksikkoId">
 												<option value="">-- Yleinen organisaatiotason kontakti
 													--</option>
+												<option value="ORGANISAATION_PAAYHTEYSHENKILO">Organisaation pääyhteyshenkilö</option>
 												<c:forEach var="yksikko" items="${asiakas.palveluyksikot}">
 													<option value="${yksikko.id}">${yksikko.nimi}</option>
 												</c:forEach>

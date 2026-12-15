@@ -16,4 +16,10 @@ public interface TehtavaRepository extends JpaRepository<Tehtava, Long> {
 	@Query("SELECT t FROM Tehtava t WHERE t.asiakas.kayttaja.kayttajatunnus = :tunnus "
 			+ "AND t.valmis = false ORDER BY t.maarapaiva ASC")
 	List<Tehtava> findAvoimetKayttajalle(@Param("tunnus") String tunnus);
+
+	@Query("SELECT t FROM Tehtava t WHERE t.asiakas.kayttaja.kayttajatunnus = :tunnus "
+			+ "AND t.valmis = false AND t.maarapaiva BETWEEN :alku AND :loppu "
+			+ "ORDER BY t.maarapaiva ASC")
+	List<Tehtava> findAvoimetKayttajalleValilla(@Param("tunnus") String tunnus,
+			@Param("alku") java.time.LocalDate alku, @Param("loppu") java.time.LocalDate loppu);
 }

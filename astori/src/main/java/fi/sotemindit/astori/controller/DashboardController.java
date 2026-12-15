@@ -41,9 +41,15 @@ public class DashboardController {
 	@Autowired
 	private TehtavaRepository tehtavaRepository;
 
+	public String naytaEtusivu(HttpSession session, Model model, int tapahtumaSivu) {
+		return naytaEtusivu(session, model, tapahtumaSivu, null, null);
+	}
+
 	@GetMapping("/")
 	public String naytaEtusivu(HttpSession session, Model model,
-			@RequestParam(value = "tapahtumaSivu", defaultValue = "0") int tapahtumaSivu) {
+			@RequestParam(value = "tapahtumaSivu", defaultValue = "0") int tapahtumaSivu,
+			@RequestParam(value = "tehtavaAlku", required = false) String tehtavaAlkuStr,
+			@RequestParam(value = "tehtavaLoppu", required = false) String tehtavaLoppuStr) {
 		// 1. Istuntotarkistus tietoturvaa varten
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
 		if (istuntoTunnus == null) {
@@ -68,8 +74,25 @@ public class DashboardController {
 		Page<Tapahtuma> tulevatTapahtumat = tapahtumaRepository
 				.findByKayttajaKayttajatunnusAndAjankohtaBetweenOrderByAjankohtaAsc(istuntoTunnus, nyt,
 						tapahtumaRajauksenLoppu, tapahtumaPageable);
+		LocalDate tehtavaAlku = tanaan;
+		LocalDate tehtavaLoppu = tanaan.plusDays(10);
+		if (tehtavaAlkuStr != null && !tehtavaAlkuStr.isBlank()
+				&& tehtavaLoppuStr != null && !tehtavaLoppuStr.isBlank()) {
+			try {
+				LocalDate valittuAlku = LocalDate.parse(tehtavaAlkuStr);
+				LocalDate valittuLoppu = LocalDate.parse(tehtavaLoppuStr);
+				if (!valittuLoppu.isBefore(valittuAlku)) {
+					tehtavaAlku = valittuAlku;
+					tehtavaLoppu = valittuLoppu;
+				} else {
+					model.addAttribute("tehtavaVirhe", "Loppupäivä ei voi olla ennen alkupäivää.");
+				}
+			} catch (java.time.format.DateTimeParseException e) {
+				model.addAttribute("tehtavaVirhe", "Anna päivät muodossa pp.kk.vvvv.");
+			}
+		}
 		java.util.List<fi.sotemindit.astori.model.Tehtava> avoimetTehtavat =
-				tehtavaRepository.findAvoimetKayttajalle(istuntoTunnus);
+				tehtavaRepository.findAvoimetKayttajalleValilla(istuntoTunnus, tehtavaAlku, tehtavaLoppu);
 		long tehtavatLaskuri = avoimetTehtavat.size();
 
 		// 4. Viedään laskurit ja tapahtumat näkymälle
@@ -79,6 +102,8 @@ public class DashboardController {
 		model.addAttribute("tehtavatLaskuri", tehtavatLaskuri);
 		model.addAttribute("tulevatTapahtumat", tulevatTapahtumat.getContent());
 		model.addAttribute("avoimetTehtavat", avoimetTehtavat);
+		model.addAttribute("tehtavaAlku", tehtavaAlku);
+		model.addAttribute("tehtavaLoppu", tehtavaLoppu);
 		model.addAttribute("tapahtumaSivu", tapahtumaPageable.getPageNumber());
 		model.addAttribute("tapahtumaSivuja", tulevatTapahtumat.getTotalPages());
 

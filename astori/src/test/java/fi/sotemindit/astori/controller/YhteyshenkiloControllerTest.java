@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,7 @@ import fi.sotemindit.astori.model.Loki;
 import fi.sotemindit.astori.model.Yhteyshenkilo;
 import fi.sotemindit.astori.repository.AsiakasRepository;
 import fi.sotemindit.astori.repository.LokiRepository;
+import fi.sotemindit.astori.repository.PalveluyksikkoRepository;
 import fi.sotemindit.astori.repository.YhteyshenkiloRepository;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
@@ -38,6 +40,9 @@ class YhteyshenkiloControllerTest {
 	private LokiRepository lokiRepository;
 
 	@Mock
+	private PalveluyksikkoRepository palveluyksikkoRepository;
+
+	@Mock
 	private HttpSession session;
 
 	private YhteyshenkiloController controller;
@@ -48,7 +53,25 @@ class YhteyshenkiloControllerTest {
 		ReflectionTestUtils.setField(controller, "yhteyshenkiloRepository", yhteyshenkiloRepository);
 		ReflectionTestUtils.setField(controller, "asiakasRepository", asiakasRepository);
 		ReflectionTestUtils.setField(controller, "lokiRepository", lokiRepository);
+		ReflectionTestUtils.setField(controller, "palveluyksikkoRepository", palveluyksikkoRepository);
 		when(session.getAttribute("kirjautunutKayttaja")).thenReturn("kayttaja");
+	}
+
+	@Test
+	void createsFirstContactAsOrganizationPrimaryContactWhenSelected() {
+		when(asiakasRepository.findById(7L)).thenReturn(Optional.of(luoAsiakas("kayttaja")));
+		when(yhteyshenkiloRepository.findByAsiakasId(7L)).thenReturn(List.of());
+
+		String result = controller.lisaaYhteyshenkilo(
+				session, 7L, "Yhteyshenkilö", "Johtaja", "yhteys@example.fi", "0401234567",
+				"ORGANISAATION_PAAYHTEYSHENKILO");
+
+		assertEquals("redirect:/asiakas/7", result);
+		verify(yhteyshenkiloRepository).save(argThat(henkilo ->
+				Boolean.TRUE.equals(henkilo.getOrganisaationPaayhteyshenkilo())
+						&& henkilo.getPalveluyksikko() == null));
+		verify(yhteyshenkiloRepository).saveAll(anyList());
+		verify(lokiRepository).save(any(Loki.class));
 	}
 
 	@Test
