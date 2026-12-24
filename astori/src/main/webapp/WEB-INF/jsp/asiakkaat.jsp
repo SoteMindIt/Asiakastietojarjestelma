@@ -95,6 +95,18 @@
 						</div>
 
 						<div class="col-md-3">
+							<label class="form-label small fw-bold text-secondary mb-1">Järjestelmä</label>
+							<select name="jarjestelma" class="form-select form-select-lg">
+								<option value="">-- Kaikki järjestelmät --</option>
+								<c:forEach items="${potilastietojarjestelmat}" var="jarjestelmaEnum">
+									<option value="${jarjestelmaEnum.name()}" ${jarjestelmaEnum.name()==valittuJarjestelma ? 'selected' : ''}>
+										${jarjestelmaEnum.nimi}
+									</option>
+								</c:forEach>
+							</select>
+						</div>
+
+						<div class="col-md-3">
 							<label class="form-label small fw-bold text-secondary mb-1">Yritystyyppi</label>
 							<div class="d-flex flex-column">
 								<div class="form-check">
@@ -117,7 +129,7 @@
 								<button type="submit" formaction="${pageContext.request.contextPath}/asiakkaat/tulosta"
 									formmethod="get" class="btn btn-lg btn-outline-primary fw-bold flex-fill">
 									Tulosta PDF</button>
-								<c:if test="${not empty haku or not empty valittuAlue or not empty valittuTila or valittuKotihoito or valittuAsumispalvelu}">
+								<c:if test="${not empty haku or not empty valittuAlue or not empty valittuTila or not empty valittuJarjestelma or valittuKotihoito or valittuAsumispalvelu}">
 									<a href="${pageContext.request.contextPath}/asiakkaat"
 										class="btn btn-lg btn-outline-secondary d-flex align-items-center justify-content-center px-3 fw-bold"
 										title="Tyhjennä haku" style="white-space: nowrap;"> ✖
@@ -150,8 +162,17 @@
 								</thead>
 								<tbody id="asiakasTaulukkoRunko">
 									<c:forEach var="a" items="${asiakkaat}">
+										<c:url var="asiakasProfiiliUrl" value="/asiakas/${a.id}">
+											<c:param name="returnPage" value="${currentPage}" />
+											<c:param name="haku" value="${haku}" />
+											<c:param name="alue" value="${valittuAlue}" />
+											<c:param name="tila" value="${valittuTila}" />
+											<c:param name="jarjestelma" value="${valittuJarjestelma}" />
+											<c:param name="kotihoito" value="${valittuKotihoito}" />
+											<c:param name="asumispalvelu" value="${valittuAsumispalvelu}" />
+										</c:url>
 										<tr>
-											<td><strong><a href="${pageContext.request.contextPath}/asiakas/${a.id}?returnPage=${currentPage}"
+											<td><strong><a href="${asiakasProfiiliUrl}"
 														class="text-decoration-none text-dark">${a.nimi}</a></strong>
 											</td>
 											<td>${a.postitoimipaikka}</td>
@@ -197,7 +218,7 @@
 											</td>
 
 											<td class="text-end"><a
-													href="${pageContext.request.contextPath}/asiakas/${a.id}?returnPage=${currentPage}"
+													href="${asiakasProfiiliUrl}"
 													class="btn btn-sm btn-outline-primary fw-bold">Avaa
 													profiili</a></td>
 										</tr>
@@ -218,16 +239,16 @@
 								class="d-flex justify-content-center mt-4">
 								<ul class="pagination shadow-sm">
 									<li class="page-item ${currentPage == 0 ? 'disabled' : ''}">
-										<a class="page-link" href="?page=${currentPage - 1}&haku=${haku}&alue=${valittuAlue}&tila=${valittuTila}&kotihoito=${valittuKotihoito}&asumispalvelu=${valittuAsumispalvelu}">&laquo;
+										<a class="page-link" href="?page=${currentPage - 1}&haku=${haku}&alue=${valittuAlue}&tila=${valittuTila}&jarjestelma=${valittuJarjestelma}&kotihoito=${valittuKotihoito}&asumispalvelu=${valittuAsumispalvelu}">&laquo;
 											Edellinen</a>
 									</li>
 									<c:forEach var="i" begin="0" end="${totalPages - 1}">
 										<li class="page-item ${currentPage == i ? 'active' : ''}">
-											<a class="page-link" href="?page=${i}&haku=${haku}&alue=${valittuAlue}&tila=${valittuTila}&kotihoito=${valittuKotihoito}&asumispalvelu=${valittuAsumispalvelu}">${i + 1}</a>
+											<a class="page-link" href="?page=${i}&haku=${haku}&alue=${valittuAlue}&tila=${valittuTila}&jarjestelma=${valittuJarjestelma}&kotihoito=${valittuKotihoito}&asumispalvelu=${valittuAsumispalvelu}">${i + 1}</a>
 										</li>
 									</c:forEach>
 									<li class="page-item ${currentPage >= totalPages - 1 ? 'disabled' : ''}">
-										<a class="page-link" href="?page=${currentPage + 1}&haku=${haku}&alue=${valittuAlue}&tila=${valittuTila}&kotihoito=${valittuKotihoito}&asumispalvelu=${valittuAsumispalvelu}">Seuraava
+										<a class="page-link" href="?page=${currentPage + 1}&haku=${haku}&alue=${valittuAlue}&tila=${valittuTila}&jarjestelma=${valittuJarjestelma}&kotihoito=${valittuKotihoito}&asumispalvelu=${valittuAsumispalvelu}">Seuraava
 											&raquo;</a>
 									</li>
 								</ul>
@@ -447,7 +468,7 @@
 						hakukentta.addEventListener('input', function (e) {
 							var hakusana = e.target.value.trim()
 							var suodattimet = hakulomake.querySelectorAll(
-								'select[name="alue"], select[name="tila"]'
+								'select[name="alue"], select[name="tila"], select[name="jarjestelma"]'
 							)
 							var suodatinKaytossa = Array.prototype.some.call(suodattimet, function (suodatin) {
 								return suodatin.value !== ''

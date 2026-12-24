@@ -20,6 +20,7 @@ import fi.sotemindit.astori.model.Asiakas;
 import fi.sotemindit.astori.model.AsiakkaanTila;
 import fi.sotemindit.astori.model.Hyvinvointialue;
 import fi.sotemindit.astori.model.Kayttaja;
+import fi.sotemindit.astori.model.Potilastietojarjestelma;
 
 @SpringBootTest
 class AsiakasRepositoryTest {
@@ -94,6 +95,31 @@ class AsiakasRepositoryTest {
 
 	@Test
 	@Transactional
+	void filtersCustomersByPatientInformationSystemWithoutDuplicates() {
+		String tunnus = "patient-system-filter-test-" + UUID.randomUUID();
+		Kayttaja kayttaja = kayttajaRepository.save(new Kayttaja(tunnus, "password-hash",
+				"Testi", "Käyttäjä", "test@example.com", "0401234567"));
+		Asiakas useanJarjestelmanAsiakas = new Asiakas();
+		useanJarjestelmanAsiakas.setNimi("Usean järjestelmän asiakas");
+		useanJarjestelmanAsiakas.setKayttaja(kayttaja);
+		useanJarjestelmanAsiakas.setPotilastietojarjestelmat(
+				List.of(Potilastietojarjestelma.HILKKA, Potilastietojarjestelma.APOTTI));
+		asiakasRepository.save(useanJarjestelmanAsiakas);
+
+		Asiakas eriJarjestelmanAsiakas = new Asiakas();
+		eriJarjestelmanAsiakas.setNimi("Toisen järjestelmän asiakas");
+		eriJarjestelmanAsiakas.setKayttaja(kayttaja);
+		eriJarjestelmanAsiakas.setPotilastietojarjestelmat(List.of(Potilastietojarjestelma.LIFECARE));
+		asiakasRepository.saveAndFlush(eriJarjestelmanAsiakas);
+
+		assertEquals(Set.of("Usean järjestelmän asiakas"),
+				haeNimet(tunnus, Potilastietojarjestelma.HILKKA));
+		assertEquals(Set.of("Usean järjestelmän asiakas"),
+				haeNimet(tunnus, Potilastietojarjestelma.APOTTI));
+	}
+
+	@Test
+	@Transactional
 	void unpagedSearchReturnsEveryMatchingCustomer() {
 		String tunnus = "unpaged-customer-print-" + UUID.randomUUID();
 		Kayttaja kayttaja = kayttajaRepository.save(new Kayttaja(tunnus, "password-hash",
@@ -115,7 +141,7 @@ class AsiakasRepositoryTest {
 		asiakasRepository.saveAllAndFlush(asiakkaat);
 
 		List<Asiakas> tulokset = asiakasRepository.haeSuodattimilla(
-				tunnus, AsiakkaanTila.AKTIIVINEN, null, true, false, "Tuloste asiakas",
+				tunnus, AsiakkaanTila.AKTIIVINEN, null, null, true, false, "Tuloste asiakas",
 				Pageable.unpaged()).getContent();
 
 		assertEquals(12, tulokset.size());
@@ -132,13 +158,19 @@ class AsiakasRepositoryTest {
 
 	private Set<String> haeNimet(String tunnus, boolean kotihoito, boolean asumispalvelut) {
 		Page<Asiakas> asiakkaat = asiakasRepository.haeSuodattimilla(
-				tunnus, null, null, kotihoito, asumispalvelut, "", PageRequest.of(0, 20));
+				tunnus, null, null, null, kotihoito, asumispalvelut, "", PageRequest.of(0, 20));
 		return asiakkaat.getContent().stream().map(Asiakas::getNimi).collect(Collectors.toSet());
 	}
 
 	private Set<String> haeNimet(String tunnus, Hyvinvointialue alue) {
 		Page<Asiakas> asiakkaat = asiakasRepository.haeSuodattimilla(
-				tunnus, null, alue, false, false, "", PageRequest.of(0, 20));
+				tunnus, null, alue, null, false, false, "", PageRequest.of(0, 20));
+		return asiakkaat.getContent().stream().map(Asiakas::getNimi).collect(Collectors.toSet());
+	}
+
+	private Set<String> haeNimet(String tunnus, Potilastietojarjestelma jarjestelma) {
+		Page<Asiakas> asiakkaat = asiakasRepository.haeSuodattimilla(
+				tunnus, null, null, jarjestelma, false, false, "", PageRequest.of(0, 20));
 		return asiakkaat.getContent().stream().map(Asiakas::getNimi).collect(Collectors.toSet());
 	}
 }

@@ -83,8 +83,9 @@ body {
 		<div class="row g-4 mb-5">
 			<!-- Kortti 1: Asiakkaat -->
 			<div class="col-md-4">
-				<div
-					class="dashboard-card d-flex align-items-center justify-content-between">
+				<a href="${pageContext.request.contextPath}/asiakkaat"
+					class="dashboard-card d-flex align-items-center justify-content-between text-decoration-none"
+					aria-label="Avaa asiakaslista">
 					<div>
 						<h6 class="text-secondary fw-semibold mb-1">Asiakkaat
 							yhteensä</h6>
@@ -93,7 +94,7 @@ body {
 						<small class="text-muted">Aktiiviset asiakkuutesi</small>
 					</div>
 					<div class="icon-box bg-primary bg-opacity-10 text-primary">👤</div>
-				</div>
+				</a>
 			</div>
 			<!-- Kortti 2: Tarjoukset -->
 			<div class="col-md-4">

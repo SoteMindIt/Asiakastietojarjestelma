@@ -10,6 +10,7 @@ import fi.sotemindit.astori.model.Asiakas;
 import fi.sotemindit.astori.model.AsiakkaanTila;
 import fi.sotemindit.astori.model.Hyvinvointialue;
 import fi.sotemindit.astori.model.Kayttaja;
+import fi.sotemindit.astori.model.Potilastietojarjestelma;
 import java.util.List;
 
 public interface AsiakasRepository extends JpaRepository<Asiakas, Long> {
@@ -24,9 +25,11 @@ public interface AsiakasRepository extends JpaRepository<Asiakas, Long> {
 	@Query("SELECT COUNT(a) FROM Asiakas a WHERE a.kayttaja.kayttajatunnus = :tunnus")
 	long countByKayttajaKayttajatunnus(@Param("tunnus") String tunnus);
 
-	@Query("SELECT DISTINCT a FROM Asiakas a LEFT JOIN a.hyvinvointialueet ha WHERE a.kayttaja.kayttajatunnus = :tunnus " +
+	@Query("SELECT DISTINCT a FROM Asiakas a LEFT JOIN a.hyvinvointialueet ha " +
+			"LEFT JOIN a.potilastietojarjestelmat ptj WHERE a.kayttaja.kayttajatunnus = :tunnus " +
 			"AND (:tila IS NULL OR a.tila = :tila) " +
 			"AND (:hyvinvointialue IS NULL OR ha = :hyvinvointialue OR a.vanhaHyvinvointialue = :hyvinvointialue) " +
+			"AND (:potilastietojarjestelma IS NULL OR ptj = :potilastietojarjestelma) " +
 			"AND ((:kotihoito = false AND :asumispalvelu = false) " +
 			"OR (:kotihoito = true AND a.kotihoitoyritys = true) " +
 			"OR (:asumispalvelu = true AND a.asumispalveluyritys = true)) " +
@@ -39,6 +42,7 @@ public interface AsiakasRepository extends JpaRepository<Asiakas, Long> {
 			@Param("tunnus") String tunnus,
 			@Param("tila") AsiakkaanTila tila,
 			@Param("hyvinvointialue") Hyvinvointialue hyvinvointialue,
+			@Param("potilastietojarjestelma") Potilastietojarjestelma potilastietojarjestelma,
 			@Param("kotihoito") boolean kotihoito,
 			@Param("asumispalvelu") boolean asumispalvelu,
 			@Param("haku") String haku,

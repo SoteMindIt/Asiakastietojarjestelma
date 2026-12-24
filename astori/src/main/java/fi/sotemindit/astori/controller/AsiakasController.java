@@ -1,6 +1,7 @@
 package fi.sotemindit.astori.controller;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -38,6 +39,7 @@ import fi.sotemindit.astori.model.Kirjaus;
 import fi.sotemindit.astori.model.Kayttaja;
 import fi.sotemindit.astori.model.Liitetiedosto;
 import fi.sotemindit.astori.model.Loki;
+import fi.sotemindit.astori.model.Potilastietojarjestelma;
 import fi.sotemindit.astori.model.Tarjous;
 import fi.sotemindit.astori.model.Tuote;
 import fi.sotemindit.astori.model.Yhteyshenkilo;
@@ -114,6 +116,7 @@ public class AsiakasController {
 				@RequestParam(value = "haku", required = false) String haku,
 				@RequestParam(value = "alue", required = false) String alue,
 				@RequestParam(value = "tila", required = false) String tila,
+				@RequestParam(value = "jarjestelma", required = false) String jarjestelma,
 				@RequestParam(value = "kotihoito", defaultValue = "false") boolean kotihoito,
 				@RequestParam(value = "asumispalvelu", defaultValue = "false") boolean asumispalvelu,
 				Model model) {
@@ -121,6 +124,17 @@ public class AsiakasController {
 			String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
 			if (istuntoTunnus == null) {
 				return "redirect:/login";
+			}
+
+			private String asiakaslistanHakuehtojenQuery(int page, String haku, String alue, String tila,
+					String jarjestelma, boolean kotihoito, boolean asumispalvelu) {
+				return "returnPage=" + Math.max(0, page)
+						+ "&amp;haku=" + URLEncoder.encode(haku == null ? "" : haku, StandardCharsets.UTF_8)
+						+ "&amp;alue=" + URLEncoder.encode(alue == null ? "" : alue, StandardCharsets.UTF_8)
+						+ "&amp;tila=" + URLEncoder.encode(tila == null ? "" : tila, StandardCharsets.UTF_8)
+						+ "&amp;jarjestelma=" + URLEncoder.encode(jarjestelma == null ? "" : jarjestelma, StandardCharsets.UTF_8)
+						+ "&amp;kotihoito=" + kotihoito
+						+ "&amp;asumispalvelu=" + asumispalvelu;
 			}
 
 			// Luodaan sivutuspyyntö: 10 alkiota per sivu, järjestetty nimen mukaan nousevasti
@@ -131,9 +145,10 @@ public class AsiakasController {
 			String hakusana = siistiHakusana(haku);
 			Hyvinvointialue valittuAlue = valittuHyvinvointialue(alue);
 			AsiakkaanTila valittuTila = valittuAsiakkaanTila(tila);
+			Potilastietojarjestelma valittuJarjestelma = valittuPotilastietojarjestelma(jarjestelma);
 
 			asiakasSivu = asiakasRepository.haeSuodattimilla(istuntoTunnus, valittuTila, valittuAlue,
-					kotihoito, asumispalvelu, hakusana != null ? hakusana : "", pageable);
+					valittuJarjestelma, kotihoito, asumispalvelu, hakusana != null ? hakusana : "", pageable);
 
 			// Viedään tiedot asiakkaat.jsp-sivulle
 			model.addAttribute("asiakkaat", asiakasSivu.getContent());
@@ -143,6 +158,7 @@ public class AsiakasController {
 			model.addAttribute("haku", hakusana != null ? hakusana : "");
 			model.addAttribute("valittuAlue", valittuAlue != null ? valittuAlue.name() : "");
 			model.addAttribute("valittuTila", valittuTila != null ? valittuTila.name() : "");
+			model.addAttribute("valittuJarjestelma", valittuJarjestelma != null ? valittuJarjestelma.name() : "");
 			model.addAttribute("valittuKotihoito", kotihoito);
 			model.addAttribute("valittuAsumispalvelu", asumispalvelu);
 
@@ -158,6 +174,7 @@ public class AsiakasController {
 			@RequestParam(value = "haku", required = false) String haku,
 			@RequestParam(value = "alue", required = false) String alue,
 			@RequestParam(value = "tila", required = false) String tila,
+			@RequestParam(value = "jarjestelma", required = false) String jarjestelma,
 			@RequestParam(value = "kotihoito", defaultValue = "false") boolean kotihoito,
 			@RequestParam(value = "asumispalvelu", defaultValue = "false") boolean asumispalvelu)
 			throws IOException, DocumentException {
@@ -168,7 +185,8 @@ public class AsiakasController {
 
 		String hakusana = siistiHakusana(haku);
 		Page<Asiakas> asiakasTulos = asiakasRepository.haeSuodattimilla(
-				istuntoTunnus, valittuAsiakkaanTila(tila), valittuHyvinvointialue(alue), kotihoito,
+				istuntoTunnus, valittuAsiakkaanTila(tila), valittuHyvinvointialue(alue),
+				valittuPotilastietojarjestelma(jarjestelma), kotihoito,
 				asumispalvelu, hakusana == null ? "" : hakusana, Pageable.unpaged());
 		List<Asiakas> asiakkaat = asiakasTulos.getContent();
 		byte[] pdf = asiakasTulostePdfPalvelu.luoPdf(asiakkaat);
@@ -200,6 +218,17 @@ public class AsiakasController {
 		}
 		try {
 			return AsiakkaanTila.valueOf(tila.trim());
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	private Potilastietojarjestelma valittuPotilastietojarjestelma(String jarjestelma) {
+		if (jarjestelma == null || jarjestelma.trim().isEmpty()) {
+			return null;
+		}
+		try {
+			return Potilastietojarjestelma.valueOf(jarjestelma.trim());
 		} catch (IllegalArgumentException e) {
 			return null;
 		}
@@ -283,7 +312,13 @@ public class AsiakasController {
 	@Transactional
 	@GetMapping("/asiakas/{id}")
 	public String naytaAsiakas(@PathVariable Long id, jakarta.servlet.http.HttpSession session, Model model,
-			@RequestParam(value = "returnPage", defaultValue = "0") int returnPage) {
+			@RequestParam(value = "returnPage", defaultValue = "0") int returnPage,
+			@RequestParam(value = "haku", required = false) String haku,
+			@RequestParam(value = "alue", required = false) String alue,
+			@RequestParam(value = "tila", required = false) String tila,
+			@RequestParam(value = "jarjestelma", required = false) String jarjestelma,
+			@RequestParam(value = "kotihoito", defaultValue = "false") boolean kotihoito,
+			@RequestParam(value = "asumispalvelu", defaultValue = "false") boolean asumispalvelu) {
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
 		if (istuntoTunnus == null) {
 			return "redirect:/login";
@@ -321,6 +356,12 @@ public class AsiakasController {
 
 		model.addAttribute("asiakas", asiakas);
 		model.addAttribute("asiakaslistanPaluusivu", Math.max(0, returnPage));
+		model.addAttribute("asiakaslistaHaku", haku == null ? "" : haku);
+		model.addAttribute("asiakaslistaAlue", alue == null ? "" : alue);
+		model.addAttribute("asiakaslistaTila", tila == null ? "" : tila);
+		model.addAttribute("asiakaslistaJarjestelma", jarjestelma == null ? "" : jarjestelma);
+		model.addAttribute("asiakaslistaKotihoito", kotihoito);
+		model.addAttribute("asiakaslistaAsumispalvelu", asumispalvelu);
 		model.addAttribute("liitteet", liitteet);
 		model.addAttribute("asiakasliitteet", asiakasliitteet);
 		model.addAttribute("sopimukset", sopimukset);
@@ -831,6 +872,7 @@ public class AsiakasController {
 			@org.springframework.web.bind.annotation.RequestParam(value = "haku", required = false, defaultValue = "") String haku,
 			@org.springframework.web.bind.annotation.RequestParam(value = "alue", required = false) String alue,
 			@org.springframework.web.bind.annotation.RequestParam(value = "tila", required = false) String tila,
+			@org.springframework.web.bind.annotation.RequestParam(value = "jarjestelma", required = false) String jarjestelma,
 			@org.springframework.web.bind.annotation.RequestParam(value = "kotihoito", defaultValue = "false") boolean kotihoito,
 			@org.springframework.web.bind.annotation.RequestParam(value = "asumispalvelu", defaultValue = "false") boolean asumispalvelu,
 			@org.springframework.web.bind.annotation.RequestParam(value = "returnPage", defaultValue = "0") int returnPage) {
@@ -854,6 +896,7 @@ public class AsiakasController {
 			} catch (IllegalArgumentException ignored) {
 			}
 		}
+		Potilastietojarjestelma valittuJarjestelma = valittuPotilastietojarjestelma(jarjestelma);
 
 		// Haetaan max 50 osumaa aakkosjärjestyksessä koko tietokannasta yli
 		// sivutusrajojen
@@ -861,18 +904,21 @@ public class AsiakasController {
 				org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, "nimi"));
 
 		org.springframework.data.domain.Page<fi.sotemindit.astori.model.Asiakas> tulokset = asiakasRepository.haeSuodattimilla(
-				istuntoTunnus, valittuTila, valittuAlue, kotihoito, asumispalvelu, haku.trim(), maxOsumat);
+				istuntoTunnus, valittuTila, valittuAlue, valittuJarjestelma,
+				kotihoito, asumispalvelu, haku.trim(), maxOsumat);
 
 		// Rakennetaan dynaamiset taulukkorivit puhtaaksi tekstiksi ilman erillistä
 		// JSP-tiedostoa
 		StringBuilder html = new StringBuilder();
 		String contextPath = session.getServletContext().getContextPath();
 		int asiakaslistanPaluusivu = Math.max(0, returnPage);
+		String paluulinkinHakuehdot = asiakaslistanHakuehtojenQuery(asiakaslistanPaluusivu, haku, alue, tila,
+				jarjestelma, kotihoito, asumispalvelu);
 
 		for (fi.sotemindit.astori.model.Asiakas a : tulokset.getContent()) {
 			html.append("<tr>");
 			html.append("<td><strong><a href=\"").append(contextPath).append("/asiakas/").append(a.getId())
-					.append("?returnPage=").append(asiakaslistanPaluusivu)
+					.append("?").append(paluulinkinHakuehdot)
 					.append("\" class=\"text-decoration-none text-dark\">").append(a.getNimi())
 					.append("</a></strong></td>");
 			html.append("<td>").append(a.getPostitoimipaikka() != null ? a.getPostitoimipaikka() : "")
@@ -890,7 +936,7 @@ public class AsiakasController {
 			}
 			html.append("</td>");
 			html.append("<td class=\"text-end\"><a href=\"").append(contextPath).append("/asiakas/").append(a.getId())
-					.append("?returnPage=").append(asiakaslistanPaluusivu)
+					.append("?").append(paluulinkinHakuehdot)
 					.append("\" class=\"btn btn-sm btn-outline-primary fw-bold\">Avaa profiili</a></td>");
 			html.append("</tr>");
 		}

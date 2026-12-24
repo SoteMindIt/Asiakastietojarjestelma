@@ -80,8 +80,17 @@
 					<div class="container py-2">
 						<!-- TAKAISIN-LINKKI -->
 						<div class="mb-3">
+							<c:url var="asiakaslistanPaluuUrl" value="/asiakkaat">
+								<c:param name="page" value="${asiakaslistanPaluusivu}" />
+								<c:param name="haku" value="${asiakaslistaHaku}" />
+								<c:param name="alue" value="${asiakaslistaAlue}" />
+								<c:param name="tila" value="${asiakaslistaTila}" />
+								<c:param name="jarjestelma" value="${asiakaslistaJarjestelma}" />
+								<c:param name="kotihoito" value="${asiakaslistaKotihoito}" />
+								<c:param name="asumispalvelu" value="${asiakaslistaAsumispalvelu}" />
+							</c:url>
 							<a class="btn btn-link p-0 text-decoration-none"
-								href="${pageContext.request.contextPath}/asiakkaat?page=${asiakaslistanPaluusivu}">&larr;
+								href="${asiakaslistanPaluuUrl}">&larr;
 								Takaisin asiakaslistaukseen</a>
 						</div>
 						<c:if test="${not empty viesti}">
