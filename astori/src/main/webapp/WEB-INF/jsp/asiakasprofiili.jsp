@@ -940,9 +940,14 @@
 										<div class="d-flex justify-content-between align-items-center mb-3">
 											<h3 class="fw-bold h5 text-dark mb-0">📜 Tallennetut
 												tarjoukset (${tarjouksetMaara})</h3>
-											<a href="${pageContext.request.contextPath}/asiakas/${asiakas.id}/tarjoukset"
-												class="btn btn-sm btn-success fw-bold py-1.5 px-3 rounded-pill shadow-sm">
-												➕ Luo uusi tarjouslaskelma </a>
+											<div class="d-flex gap-2">
+												<a href="${pageContext.request.contextPath}/asiakas/${asiakas.id}/tarjoukset"
+													class="btn btn-sm btn-success fw-bold py-1.5 px-3 rounded-pill shadow-sm">
+													➕ Luo uusi tarjouslaskelma</a>
+												<a href="${pageContext.request.contextPath}/asiakas/${asiakas.id}/tarjoukset#aiemmat-tarjoukset"
+													class="btn btn-sm btn-success fw-bold py-1.5 px-3 rounded-pill shadow-sm">
+													✏️ Muokkaa tarjouslaskelmia</a>
+											</div>
 										</div>
 
 										<div class="table-responsive">

@@ -75,7 +75,7 @@
 						<span class="text-muted small">Asiakkaan tarjoushallinta</span>
 						<h1 class="text-dark fw-bold mb-3">${asiakas.nimi}</h1>
 
-						<h3 class="fw-bold h5 text-secondary mt-4 mb-3">Aiemmat tarjoukset</h3>
+						<h3 id="aiemmat-tarjoukset" class="fw-bold h5 text-secondary mt-4 mb-3">Aiemmat tarjoukset</h3>
 						<c:choose>
 							<c:when test="${empty tarjoukset}">
 								<div class="alert alert-info">Ei aiempia tallennettuja tarjouksia tälle asiakkaalle.
@@ -188,7 +188,8 @@
 										<tr>
 											<th>Valitse tuote rekisteristä / Kirjoita nimi</th>
 											<th style="width: 120px;">Määrä</th>
-											<th style="width: 140px;">Yksikköhinta (€)</th>
+											<th style="width: 140px;">Yksikköhinta</th>
+											<th style="width: 130px;">Hinnoitteluyksikkö</th>
 											<th style="width: 130px;">ALV %</th>
 											<th style="width: 100px;">Toiminnot</th>
 										</tr>
@@ -208,16 +209,23 @@
 															<select class="form-select" name="tuote[]" required onchange="paivitaRivinHinta(this)">
 																<option value="" data-hinta="0">-- Valitse tuote --</option>
 																<c:if test="${not tuoteLoytyy}">
-																	<option value="${muokattavaRivi.tuotteenNimi}" data-hinta="${muokattavaRivi.yksikkohinta}" selected><c:out value="${muokattavaRivi.tuotteenNimi}" /> (tarjouksen oma rivi)</option>
+																	<option value="${muokattavaRivi.tuotteenNimi}" data-hinta="${muokattavaRivi.yksikkohinta}" data-yksikko="${muokattavaRivi.yksikko}" selected><c:out value="${muokattavaRivi.tuotteenNimi}" /> (tarjouksen oma rivi)</option>
 																</c:if>
 																<c:forEach var="tuote" items="${tuoteLista}">
-																	<option value="${tuote.nimi}" data-hinta="${tuote.hinta}" ${tuote.nimi == muokattavaRivi.tuotteenNimi ? 'selected' : ''}>
-																		<c:out value="${tuote.nimi}" /> (${tuote.hinta} €)</option>
+																	<option value="${tuote.nimi}" data-hinta="${tuote.hinta}" data-yksikko="${tuote.yksikko}" ${tuote.nimi == muokattavaRivi.tuotteenNimi ? 'selected' : ''}>
+																		<c:out value="${tuote.nimi}" /> (${tuote.hinta} € / ${tuote.yksikko.lyhenne})</option>
 																</c:forEach>
 															</select>
 														</td>
 														<td><input type="number" class="form-control" name="maara[]" value="${muokattavaRivi.maara}" step="any" required oninput="laskeYhteissummat()"></td>
 														<td><input type="number" class="form-control" name="hinta[]" value="${muokattavaRivi.yksikkohinta}" step="any" required oninput="laskeYhteissummat()"></td>
+														<td>
+															<select class="form-select" name="yksikko[]" required>
+																<c:forEach var="yksikko" items="${tuoteYksikot}">
+																	<option value="${yksikko}" ${muokattavaRivi.yksikko == yksikko ? 'selected' : ''}>${yksikko.lyhenne}</option>
+																</c:forEach>
+															</select>
+														</td>
 														<td>
 															<select class="form-select" name="alv[]" onchange="laskeYhteissummat()">
 																<option value="25.5" ${muokattavaRivi.alvProsentti == 25.5 ? 'selected' : ''}>25.5 %</option>
@@ -236,12 +244,19 @@
 														<select class="form-select" name="tuote[]" required onchange="paivitaRivinHinta(this)">
 															<option value="" data-hinta="0">-- Valitse tuote --</option>
 															<c:forEach var="tuote" items="${tuoteLista}">
-																<option value="${tuote.nimi}" data-hinta="${tuote.hinta}"><c:out value="${tuote.nimi}" /> (${tuote.hinta} €)</option>
+																<option value="${tuote.nimi}" data-hinta="${tuote.hinta}" data-yksikko="${tuote.yksikko}"><c:out value="${tuote.nimi}" /> (${tuote.hinta} € / ${tuote.yksikko.lyhenne})</option>
 															</c:forEach>
 														</select>
 													</td>
 													<td><input type="number" class="form-control" name="maara[]" value="1" step="any" required oninput="laskeYhteissummat()"></td>
 													<td><input type="number" class="form-control" name="hinta[]" step="any" required oninput="laskeYhteissummat()"></td>
+													<td>
+														<select class="form-select" name="yksikko[]" required>
+															<c:forEach var="yksikko" items="${tuoteYksikot}">
+																<option value="${yksikko}">${yksikko.lyhenne}</option>
+															</c:forEach>
+														</select>
+													</td>
 													<td>
 														<select class="form-select" name="alv[]" onchange="laskeYhteissummat()">
 															<option value="25.5">25.5 %</option>
@@ -268,6 +283,7 @@
 
 									<div class="summary-box border shadow-sm bg-light p-3 rounded-3"
 										style="min-width: 300px;">
+										<div id="summa-yksikoittain" class="border-bottom pb-2 mb-2"></div>
 										<div class="d-flex justify-content-between mb-1 small text-secondary">
 											<span>Veroton yhteensä:</span>
 											<span id="summa-veroton" class="fw-bold text-dark">0,00 €</span>
@@ -302,8 +318,12 @@
 						var hinta = valittuOption.getAttribute('data-hinta') || 0;
 						var rivi = selectElement.closest('tr');
 						var hintaInput = rivi.querySelector('input[name="hinta[]"]');
+						var yksikkoSelect = rivi.querySelector('select[name="yksikko[]"]');
 						if (hintaInput) {
 							hintaInput.value = hinta;
+						}
+						if (yksikkoSelect) {
+							yksikkoSelect.value = valittuOption.getAttribute('data-yksikko') || 'KPL';
 						}
 						laskeYhteissummat();
 					}
@@ -312,27 +332,50 @@
 					function laskeYhteissummat() {
 						var verotonYhteensa = 0;
 						var alvYhteensa = 0;
+						var yksikkoYhteenvedot = {};
 						var rivit = document.querySelectorAll('#rivit-table tbody tr');
 
 						rivit.forEach(function (rivi) {
 							var maaraInput = rivi.querySelector('input[name="maara[]"]');
 							var hintaInput = rivi.querySelector('input[name="hinta[]"]');
 							var alvSelect = rivi.querySelector('select[name="alv[]"]');
+							var yksikkoSelect = rivi.querySelector('select[name="yksikko[]"]');
 
-							if (maaraInput && hintaInput && alvSelect) {
+							if (maaraInput && hintaInput && alvSelect && yksikkoSelect) {
 								var maara = parseFloat(maaraInput.value) || 0;
 								var hinta = parseFloat(hintaInput.value) || 0;
 								var alvProsentti = parseFloat(alvSelect.value) || 0;
 
 								var riviVeroton = maara * hinta;
 								var riviAlv = riviVeroton * (alvProsentti / 100.0);
+								var yksikko = yksikkoSelect.value;
 
 								verotonYhteensa += riviVeroton;
 								alvYhteensa += riviAlv;
+								if (!yksikkoYhteenvedot[yksikko]) {
+									yksikkoYhteenvedot[yksikko] = {
+										nimi: yksikkoSelect.options[yksikkoSelect.selectedIndex].text,
+										veroton: 0,
+										alv: 0
+									};
+								}
+								yksikkoYhteenvedot[yksikko].veroton += riviVeroton;
+								yksikkoYhteenvedot[yksikko].alv += riviAlv;
 							}
 						});
 
 						var verollinenYhteensa = verotonYhteensa + alvYhteensa;
+						var yksikkoYhteenvetoElementti = document.getElementById('summa-yksikoittain');
+						yksikkoYhteenvetoElementti.innerHTML = '';
+						Object.keys(yksikkoYhteenvedot).forEach(function (yksikko) {
+							var summa = yksikkoYhteenvedot[yksikko];
+							var rivi = document.createElement('div');
+							rivi.className = 'small text-secondary mb-1';
+							rivi.textContent = summa.nimi + ': veroton ' + summa.veroton.toFixed(2).replace('.', ',')
+								+ ' €, ALV ' + summa.alv.toFixed(2).replace('.', ',') + ' €, yhteensä '
+								+ (summa.veroton + summa.alv).toFixed(2).replace('.', ',') + ' €';
+							yksikkoYhteenvetoElementti.appendChild(rivi);
+						});
 
 						// Päivitetään summat käyttöliittymään suomalaisella muotoilulla
 						document.getElementById('summa-veroton').innerText = verotonYhteensa
@@ -365,6 +408,10 @@
 						var hinta = uusiRivi.querySelector('input[name="hinta[]"]');
 						if (hinta)
 							hinta.value = "";
+
+						var yksikko = uusiRivi.querySelector('select[name="yksikko[]"]');
+						if (yksikko)
+							yksikko.selectedIndex = 0;
 
 						var alv = uusiRivi.querySelector('select[name="alv[]"]');
 						if (alv)

@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "tarjoukset")
@@ -41,6 +43,16 @@ public class Tarjous {
 	public void lisaaRivi(TarjousRivi rivi) {
 		this.rivit.add(rivi);
 		rivi.setTarjous(this);
+	}
+
+	public Map<TuoteYksikko, YksikkoYhteenveto> getYksikkoYhteenvedot() {
+		Map<TuoteYksikko, YksikkoYhteenveto> yhteenvedot = new EnumMap<>(TuoteYksikko.class);
+		for (TarjousRivi rivi : rivit) {
+			YksikkoYhteenveto yhteenveto = yhteenvedot.computeIfAbsent(
+					rivi.getYksikko(), yksikko -> new YksikkoYhteenveto());
+			yhteenveto.lisaa(rivi.getVerotonYhteensa(), rivi.getAlvOsuus(), rivi.getVerollinenYhteensa());
+		}
+		return yhteenvedot;
 	}
 
 	// Getterit ja Setterit
@@ -130,5 +142,29 @@ public class Tarjous {
 
 	public void setLisatiedot(String lisatiedot) {
 		this.lisatiedot = lisatiedot;
+	}
+
+	public static class YksikkoYhteenveto {
+		private BigDecimal verotonYhteensa = BigDecimal.ZERO;
+		private BigDecimal alvYhteensa = BigDecimal.ZERO;
+		private BigDecimal verollinenYhteensa = BigDecimal.ZERO;
+
+		private void lisaa(BigDecimal veroton, BigDecimal alv, BigDecimal verollinen) {
+			verotonYhteensa = verotonYhteensa.add(veroton);
+			alvYhteensa = alvYhteensa.add(alv);
+			verollinenYhteensa = verollinenYhteensa.add(verollinen);
+		}
+
+		public BigDecimal getVerotonYhteensa() {
+			return verotonYhteensa;
+		}
+
+		public BigDecimal getAlvYhteensa() {
+			return alvYhteensa;
+		}
+
+		public BigDecimal getVerollinenYhteensa() {
+			return verollinenYhteensa;
+		}
 	}
 }

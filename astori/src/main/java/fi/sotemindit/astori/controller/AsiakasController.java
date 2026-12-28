@@ -126,17 +126,6 @@ public class AsiakasController {
 				return "redirect:/login";
 			}
 
-			private String asiakaslistanHakuehtojenQuery(int page, String haku, String alue, String tila,
-					String jarjestelma, boolean kotihoito, boolean asumispalvelu) {
-				return "returnPage=" + Math.max(0, page)
-						+ "&amp;haku=" + URLEncoder.encode(haku == null ? "" : haku, StandardCharsets.UTF_8)
-						+ "&amp;alue=" + URLEncoder.encode(alue == null ? "" : alue, StandardCharsets.UTF_8)
-						+ "&amp;tila=" + URLEncoder.encode(tila == null ? "" : tila, StandardCharsets.UTF_8)
-						+ "&amp;jarjestelma=" + URLEncoder.encode(jarjestelma == null ? "" : jarjestelma, StandardCharsets.UTF_8)
-						+ "&amp;kotihoito=" + kotihoito
-						+ "&amp;asumispalvelu=" + asumispalvelu;
-			}
-
 			// Luodaan sivutuspyyntö: 10 alkiota per sivu, järjestetty nimen mukaan nousevasti
 			Pageable pageable = org.springframework.data.domain.PageRequest.of(page, 10,
 					org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, "nimi"));
@@ -168,6 +157,17 @@ public class AsiakasController {
 
 			return "asiakkaat";
 		}
+
+	private String asiakaslistanHakuehtojenQuery(int page, String haku, String alue, String tila,
+			String jarjestelma, boolean kotihoito, boolean asumispalvelu) {
+		return "returnPage=" + Math.max(0, page)
+				+ "&amp;haku=" + URLEncoder.encode(haku == null ? "" : haku, StandardCharsets.UTF_8)
+				+ "&amp;alue=" + URLEncoder.encode(alue == null ? "" : alue, StandardCharsets.UTF_8)
+				+ "&amp;tila=" + URLEncoder.encode(tila == null ? "" : tila, StandardCharsets.UTF_8)
+				+ "&amp;jarjestelma=" + URLEncoder.encode(jarjestelma == null ? "" : jarjestelma, StandardCharsets.UTF_8)
+				+ "&amp;kotihoito=" + kotihoito
+				+ "&amp;asumispalvelu=" + asumispalvelu;
+	}
 
 	@GetMapping("/asiakkaat/tulosta")
 	public ResponseEntity<byte[]> tulostaAsiakkaat(jakarta.servlet.http.HttpSession session,

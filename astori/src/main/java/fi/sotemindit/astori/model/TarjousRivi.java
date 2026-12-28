@@ -15,6 +15,8 @@ public class TarjousRivi {
 	private String tuotteenNimi;
 	private java.math.BigDecimal maara;
 	private java.math.BigDecimal yksikkohinta;
+	@Enumerated(EnumType.STRING)
+	private TuoteYksikko yksikko = TuoteYksikko.KPL;
 	private java.math.BigDecimal alvProsentti;
 
 	@ManyToOne
@@ -24,9 +26,15 @@ public class TarjousRivi {
 	public TarjousRivi() {}
 
 	public TarjousRivi(String tuotteenNimi, java.math.BigDecimal maara, java.math.BigDecimal yksikkohinta, java.math.BigDecimal alvProsentti, Tarjous tarjous) {
+		this(tuotteenNimi, maara, yksikkohinta, TuoteYksikko.KPL, alvProsentti, tarjous);
+	}
+
+	public TarjousRivi(String tuotteenNimi, java.math.BigDecimal maara, java.math.BigDecimal yksikkohinta,
+			TuoteYksikko yksikko, java.math.BigDecimal alvProsentti, Tarjous tarjous) {
 		this.tuotteenNimi = tuotteenNimi;
 		this.maara = maara;
 		this.yksikkohinta = yksikkohinta;
+		this.yksikko = yksikko;
 		this.alvProsentti = alvProsentti;
 		this.tarjous = tarjous;
 	}
@@ -40,6 +48,8 @@ public class TarjousRivi {
 	public void setMaara(java.math.BigDecimal maara) { this.maara = maara; }
 	public java.math.BigDecimal getYksikkohinta() { return yksikkohinta; }
 	public void setYksikkohinta(java.math.BigDecimal yksikkohinta) { this.yksikkohinta = yksikkohinta; }
+	public TuoteYksikko getYksikko() { return yksikko != null ? yksikko : TuoteYksikko.KPL; }
+	public void setYksikko(TuoteYksikko yksikko) { this.yksikko = yksikko; }
 	public java.math.BigDecimal getAlvProsentti() { return alvProsentti; }
 	public void setAlvProsentti(java.math.BigDecimal alvProsentti) { this.alvProsentti = alvProsentti; }
 	public Tarjous getTarjous() { return tarjous; }

@@ -16,7 +16,6 @@ import fi.sotemindit.astori.repository.TapahtumaTyyppiRepository;
 import fi.sotemindit.astori.repository.TarjousRepository;
 import fi.sotemindit.astori.repository.TehtavaRepository;
 import jakarta.servlet.http.HttpSession;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,8 +75,8 @@ class DashboardControllerTest {
 				.thenReturn(tarjoukset);
 		when(tarjousRepository.countAvoimetKayttajalle(eq("admin"), any()))
 				.thenReturn((long) tarjoukset.size());
-		when(tehtavaRepository.findAvoimetKayttajalleValilla(eq("admin"), any(LocalDate.class), any(LocalDate.class)))
-				.thenReturn(List.of(new Tehtava()));
+		List<Tehtava> avoimetTehtavat = List.of(new Tehtava(), new Tehtava());
+		when(tehtavaRepository.findAvoimetKayttajalle("admin")).thenReturn(avoimetTehtavat);
 		when(tapahtumaRepository.findByKayttajaKayttajatunnusAndAjankohtaBetweenOrderByAjankohtaAsc(
 				eq("admin"), any(LocalDateTime.class), any(LocalDateTime.class), eq(PageRequest.of(1, 5))))
 				.thenReturn(new PageImpl<>(tapahtumat, PageRequest.of(1, 5), 11));
@@ -88,16 +87,13 @@ class DashboardControllerTest {
 		assertEquals("dashboard", view);
 		assertEquals(tapahtumat, model.get("tulevatTapahtumat"));
 		assertEquals(tarjoukset, model.get("avoimetTarjoukset"));
+		assertEquals(avoimetTehtavat, model.get("avoimetTehtavat"));
+		assertEquals(2L, model.get("tehtavatLaskuri"));
 		assertEquals(2L, model.get("tarjouksetLaskuri"));
 		assertEquals(1, model.get("tapahtumaSivu"));
 		assertEquals(3, model.get("tapahtumaSivuja"));
 
-		ArgumentCaptor<LocalDate> tehtavaAlku = ArgumentCaptor.forClass(LocalDate.class);
-		ArgumentCaptor<LocalDate> tehtavaLoppu = ArgumentCaptor.forClass(LocalDate.class);
-		verify(tehtavaRepository).findAvoimetKayttajalleValilla(
-				eq("admin"), tehtavaAlku.capture(), tehtavaLoppu.capture());
-		assertEquals(10, java.time.temporal.ChronoUnit.DAYS.between(
-				tehtavaAlku.getValue(), tehtavaLoppu.getValue()));
+		verify(tehtavaRepository).findAvoimetKayttajalle("admin");
 
 		ArgumentCaptor<LocalDateTime> alku = ArgumentCaptor.forClass(LocalDateTime.class);
 		ArgumentCaptor<LocalDateTime> loppu = ArgumentCaptor.forClass(LocalDateTime.class);

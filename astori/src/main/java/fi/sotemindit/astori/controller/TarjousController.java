@@ -16,6 +16,7 @@ import fi.sotemindit.astori.model.Asiakas;
 import fi.sotemindit.astori.model.Tarjous;
 import fi.sotemindit.astori.model.TarjousRivi;
 import fi.sotemindit.astori.model.Tuote;
+import fi.sotemindit.astori.model.TuoteYksikko;
 import fi.sotemindit.astori.model.Kayttaja;
 import fi.sotemindit.astori.model.Yritystiedot;
 import fi.sotemindit.astori.repository.AsiakasRepository;
@@ -69,6 +70,7 @@ public class TarjousController {
 		
 		/* Lisätään tilat-vaihtoehdot malliin, jotta sivu tai yläpalkit eivät kaadu null-virheeseen */
 		model.addAttribute("tilat", fi.sotemindit.astori.model.AsiakkaanTila.values());
+		model.addAttribute("tuoteYksikot", TuoteYksikko.values());
 
 		return "tarjoukset";
 	}
@@ -120,6 +122,7 @@ public class TarjousController {
 		model.addAttribute("tuoteLista", tuoteLista);
 		model.addAttribute("kaikkiTuotteet", tuoteLista);
 		model.addAttribute("tilat", fi.sotemindit.astori.model.AsiakkaanTila.values());
+		model.addAttribute("tuoteYksikot", TuoteYksikko.values());
 		model.addAttribute("muokattavaTarjous", tarjous);
 		return "tarjoukset";
 	}
@@ -131,6 +134,7 @@ public class TarjousController {
 			@RequestParam("tuote[]") List<String> tuotteet,
 			@RequestParam("maara[]") List<java.math.BigDecimal> maarat,
 			@RequestParam("hinta[]") List<java.math.BigDecimal> hinnat,
+			@RequestParam("yksikko[]") List<TuoteYksikko> yksikot,
 			@RequestParam("alv[]") List<java.math.BigDecimal> alvProsentit,
 			jakarta.servlet.http.HttpSession session,
 			org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
@@ -147,13 +151,14 @@ public class TarjousController {
 		tarjous.setTarjousNumero(tarjousNumero);
 		tarjous.setVoimassaoloPvm(LocalDate.parse(voimassaoloPvm));
 		tarjous.setLisatiedot(lisatiedot);
-		paivitaTarjousrivit(tarjous, tuotteet, maarat, hinnat, alvProsentit);
+		paivitaTarjousrivit(tarjous, tuotteet, maarat, hinnat, yksikot, alvProsentit);
 		tarjousRepository.save(tarjous);
 		return "redirect:/tarjous/" + tarjousId;
 	}
 
 	private void paivitaTarjousrivit(Tarjous tarjous, List<String> tuotteet,
 			List<java.math.BigDecimal> maarat, List<java.math.BigDecimal> hinnat,
+			List<TuoteYksikko> yksikot,
 			List<java.math.BigDecimal> alvProsentit) {
 		java.math.BigDecimal kokonaisVeroton = java.math.BigDecimal.ZERO;
 		java.math.BigDecimal kokonaisAlv = java.math.BigDecimal.ZERO;
@@ -162,6 +167,7 @@ public class TarjousController {
 		for (int i = 0; i < tuotteet.size(); i++) {
 			java.math.BigDecimal maara = maarat.get(i) != null ? maarat.get(i) : java.math.BigDecimal.ZERO;
 			java.math.BigDecimal hinta = hinnat.get(i) != null ? hinnat.get(i) : java.math.BigDecimal.ZERO;
+			TuoteYksikko yksikko = yksikot.get(i);
 			java.math.BigDecimal alvProsentti = alvProsentit.get(i) != null
 					? alvProsentit.get(i) : java.math.BigDecimal.ZERO;
 			java.math.BigDecimal riviVeroton = maara.multiply(hinta);
@@ -170,7 +176,7 @@ public class TarjousController {
 
 			kokonaisVeroton = kokonaisVeroton.add(riviVeroton);
 			kokonaisAlv = kokonaisAlv.add(riviAlv);
-			tarjous.lisaaRivi(new TarjousRivi(tuotteet.get(i), maara, hinta, alvProsentti, tarjous));
+			tarjous.lisaaRivi(new TarjousRivi(tuotteet.get(i), maara, hinta, yksikko, alvProsentti, tarjous));
 		}
 
 		tarjous.setVerotonYhteensa(kokonaisVeroton);
@@ -196,6 +202,7 @@ public class TarjousController {
 			@RequestParam("tuote[]") List<String> tuotteet, 
 			@RequestParam("maara[]") List<java.math.BigDecimal> maarat, 
 			@RequestParam("hinta[]") List<java.math.BigDecimal> hinnat, 
+			@RequestParam("yksikko[]") List<TuoteYksikko> yksikot,
 			@RequestParam("alv[]") List<java.math.BigDecimal> alvProsentit, 
 			jakarta.servlet.http.HttpSession session,
 			org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
@@ -231,6 +238,7 @@ public class TarjousController {
 			
 			java.math.BigDecimal bdMaara = maarat.get(i) != null ? maarat.get(i) : java.math.BigDecimal.ZERO;
 			java.math.BigDecimal bdHinta = hinnat.get(i) != null ? hinnat.get(i) : java.math.BigDecimal.ZERO;
+			TuoteYksikko yksikko = yksikot.get(i);
 			java.math.BigDecimal bdAlvProsentti = alvProsentit.get(i) != null ? alvProsentit.get(i) : java.math.BigDecimal.ZERO;
 
 			java.math.BigDecimal riviVeroton = bdMaara.multiply(bdHinta);
@@ -240,7 +248,7 @@ public class TarjousController {
 			kokonaisVeroton = kokonaisVeroton.add(riviVeroton);
 			kokonaisAlv = kokonaisAlv.add(riviAlv);
 
-			TarjousRivi rivi = new TarjousRivi(tuoteNimi, bdMaara, bdHinta, bdAlvProsentti, tarjous);
+			TarjousRivi rivi = new TarjousRivi(tuoteNimi, bdMaara, bdHinta, yksikko, bdAlvProsentti, tarjous);
 			tarjous.getRivit().add(rivi);
 		}
 
@@ -389,7 +397,8 @@ public class TarjousController {
 			riviTaulu.addCell(solu2);
 
 			com.lowagie.text.pdf.PdfPCell solu3 = new com.lowagie.text.pdf.PdfPCell(
-					new com.lowagie.text.Paragraph(String.format("%.2f €", hinta), tekstiFontti));
+					new com.lowagie.text.Paragraph(
+							String.format("%.2f € / %s", hinta, r.getYksikko().getLyhenne()), tekstiFontti));
 			solu3.setHorizontalAlignment(com.lowagie.text.Element.ALIGN_RIGHT);
 			solu3.setPadding(6);
 			riviTaulu.addCell(solu3);
@@ -401,12 +410,38 @@ public class TarjousController {
 			riviTaulu.addCell(solu4);
 
 			com.lowagie.text.pdf.PdfPCell solu5 = new com.lowagie.text.pdf.PdfPCell(
-					new com.lowagie.text.Paragraph(String.format("%.2f €", riviVerollinen), tekstiFontti));
+					new com.lowagie.text.Paragraph(
+							String.format("%.2f € / %s", riviVerollinen, r.getYksikko().getLyhenne()), tekstiFontti));
 			solu5.setHorizontalAlignment(com.lowagie.text.Element.ALIGN_RIGHT);
 			solu5.setPadding(6);
 			riviTaulu.addCell(solu5);
 		}
 		document.add(riviTaulu);
+
+		document.add(new com.lowagie.text.Paragraph("Yksikkökohtaiset summat:", alaOtsikkoFontti));
+		com.lowagie.text.pdf.PdfPTable yksikkoTaulu = new com.lowagie.text.pdf.PdfPTable(4);
+		yksikkoTaulu.setWidthPercentage(100);
+		yksikkoTaulu.setSpacingAfter(15);
+		String[] yksikkoOtsikot = { "Yksikkö", "Veroton", "ALV", "Verollinen" };
+		for (String otsikkoTeksti : yksikkoOtsikot) {
+			com.lowagie.text.pdf.PdfPCell solu = new com.lowagie.text.pdf.PdfPCell(
+					new com.lowagie.text.Paragraph(otsikkoTeksti, lihavoituTeksti));
+			solu.setBackgroundColor(java.awt.Color.LIGHT_GRAY);
+			solu.setPadding(6);
+			yksikkoTaulu.addCell(solu);
+		}
+		for (java.util.Map.Entry<fi.sotemindit.astori.model.TuoteYksikko, Tarjous.YksikkoYhteenveto> entry
+				: tarjous.getYksikkoYhteenvedot().entrySet()) {
+			Tarjous.YksikkoYhteenveto yhteenveto = entry.getValue();
+			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(entry.getKey().getLyhenne(), tekstiFontti));
+			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
+					String.format("%.2f €", yhteenveto.getVerotonYhteensa()), tekstiFontti));
+			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
+					String.format("%.2f €", yhteenveto.getAlvYhteensa()), tekstiFontti));
+			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
+					String.format("%.2f €", yhteenveto.getVerollinenYhteensa()), tekstiFontti));
+		}
+		document.add(yksikkoTaulu);
 
 		// 5. YHTEENVETOLAATIKKO
 		com.lowagie.text.pdf.PdfPTable summaTaulu = new com.lowagie.text.pdf.PdfPTable(2);
