@@ -36,6 +36,22 @@ class AsiakasRepositoryTest {
 
 	@Test
 	@Transactional
+	void findsDuplicateCustomerNameAndBusinessIdCaseInsensitively() {
+		String tunnus = "duplicate-customer-test-" + UUID.randomUUID();
+		Kayttaja kayttaja = kayttajaRepository.save(new Kayttaja(tunnus, "password-hash",
+				"Testi", "Käyttäjä", "test@example.com", "0401234567"));
+		Asiakas asiakas = new Asiakas();
+		asiakas.setNimi("Duplicate Customer");
+		asiakas.setyTunnus("1234567-8");
+		asiakas.setKayttaja(kayttaja);
+		asiakasRepository.saveAndFlush(asiakas);
+
+		assertEquals(true, asiakasRepository.existsByNimiIgnoreCase("duplicate customer"));
+		assertEquals(true, asiakasRepository.existsByyTunnusIgnoreCase("1234567-8"));
+	}
+
+	@Test
+	@Transactional
 	void filtersByEitherOrBothCompanyTypes() {
 		String tunnus = "company-type-test-" + UUID.randomUUID();
 		Kayttaja kayttaja = kayttajaRepository.save(new Kayttaja(tunnus, "password-hash",

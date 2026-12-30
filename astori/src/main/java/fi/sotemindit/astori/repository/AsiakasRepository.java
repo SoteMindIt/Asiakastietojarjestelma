@@ -17,6 +17,8 @@ public interface AsiakasRepository extends JpaRepository<Asiakas, Long> {
 
 	List<Asiakas> findAllByKayttajaKayttajatunnusOrderByNimiAsc(String kayttajatunnus);
 	List<Asiakas> findAllByKayttaja(Kayttaja kayttaja);
+	boolean existsByNimiIgnoreCase(String nimi);
+	boolean existsByyTunnusIgnoreCase(String yTunnus);
 
 	// 1. Haetaan käyttäjän asiakkaat sivutettuna ilman rajauksia
 	Page<Asiakas> findByKayttajaKayttajatunnus(String kayttajatunnus, Pageable pageable);

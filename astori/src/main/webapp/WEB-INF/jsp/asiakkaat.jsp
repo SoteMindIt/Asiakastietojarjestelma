@@ -49,6 +49,9 @@
 			</nav>
 
 			<div class="container py-2">
+				<c:if test="${not empty varoitus}">
+					<div class="alert alert-warning" role="alert"><c:out value="${varoitus}" /></div>
+				</c:if>
 				<div class="d-flex justify-content-between align-items-center mb-4">
 					<h2 class="text-dark fw-bold mb-0">Asiakashallinta</h2>
 					<button type="button" class="btn btn-primary fw-bold px-4 shadow-sm" data-bs-toggle="modal"
@@ -304,9 +307,9 @@
 
 								<!-- Y-TUNNUS UUDEN ASIAKKAAN LOMAKKEELLE -->
 								<div class="mb-3">
-									<label for="yTunnus" class="form-label fw-semibold text-secondary">Y-tunnus
-										(vapaaehtoinen)</label> <input type="text" class="form-control" id="yTunnus"
-										name="yTunnus" placeholder="esim. 1234567-8" maxlength="9">
+									<label for="yTunnus" class="form-label fw-semibold text-secondary">Y-tunnus *</label>
+									<input type="text" class="form-control" id="yTunnus"
+										name="yTunnus" placeholder="esim. 1234567-8" maxlength="9" required>
 								</div>
 
 								<div class="mb-3">

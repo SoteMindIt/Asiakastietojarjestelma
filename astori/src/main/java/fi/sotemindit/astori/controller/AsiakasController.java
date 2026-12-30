@@ -245,7 +245,7 @@ public class AsiakasController {
 	// kotisivuineen
 	@PostMapping("/lisaa-asiakas")
 	public String lisaaAsiakas(jakarta.servlet.http.HttpSession session, @RequestParam String nimi,
-			@RequestParam(value = "yTunnus", required = false) String yTunnus,
+			@RequestParam(value = "yTunnus") String yTunnus,
 			@RequestParam(value = "potilastietojarjestelmat", required = false)
 					List<fi.sotemindit.astori.model.Potilastietojarjestelma> potilastietojarjestelmat,
 			@RequestParam(required = false) String kuvaus, @RequestParam(required = false) String sahkoposti,
@@ -254,7 +254,8 @@ public class AsiakasController {
 			@RequestParam(value = "asumispalveluyritys", defaultValue = "false") boolean asumispalveluyritys,
 			@RequestParam(required = false) String katuosoite, @RequestParam(required = false) String postinumero,
 			@RequestParam(required = false) String postitoimipaikka, @RequestParam(required = false) String kotisivu,
-			@RequestParam(value = "hyvinvointialueet", required = false) List<Hyvinvointialue> hyvinvointialueet) {
+			@RequestParam(value = "hyvinvointialueet", required = false) List<Hyvinvointialue> hyvinvointialueet,
+			org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
 		String istuntoTunnus = (String) session.getAttribute("kirjautunutKayttaja");
 		if (istuntoTunnus == null) {
 			return "redirect:/login";
@@ -262,6 +263,10 @@ public class AsiakasController {
 
 		fi.sotemindit.astori.model.Kayttaja nykyinenKayttaja = kayttajaRepository.findByKayttajatunnus(istuntoTunnus)
 				.orElseThrow(() -> new IllegalArgumentException("Käyttäjää ei löydy"));
+
+		boolean samanniminenAsiakas = asiakasRepository.existsByNimiIgnoreCase(nimi.trim());
+		boolean samaYTunnus = yTunnus != null && !yTunnus.trim().isEmpty()
+				&& asiakasRepository.existsByyTunnusIgnoreCase(yTunnus.trim());
 
 		// Luodaan uusi asiakas
 		Asiakas uusiAsiakas = new Asiakas(nimi, puhelin, sahkoposti, katuosoite, postinumero, postitoimipaikka,
@@ -273,6 +278,18 @@ public class AsiakasController {
 
 		uusiAsiakas.setKayttaja(nykyinenKayttaja);
 		asiakasRepository.save(uusiAsiakas);
+
+		if (samanniminenAsiakas || samaYTunnus) {
+			java.util.List<String> varoitukset = new java.util.ArrayList<>();
+			if (samanniminenAsiakas) {
+				varoitukset.add("asiakkaan nimi '" + nimi.trim() + "' on jo järjestelmässä");
+			}
+			if (samaYTunnus) {
+				varoitukset.add("Y-tunnus '" + yTunnus.trim() + "' on jo järjestelmässä");
+			}
+			redirectAttributes.addFlashAttribute("varoitus",
+					"Asiakas tallennettiin, mutta " + String.join(" ja ", varoitukset) + ".");
+		}
 
 		lokiRepository.save(new Loki(istuntoTunnus, "LISÄYS",
 				"Luotu uusi asiakasorganisaatio: " + uusiAsiakas.getNimi() + " (ID: " + uusiAsiakas.getId() + ")"));
@@ -468,6 +485,18 @@ public class AsiakasController {
 				palveluntarjoajanEdustaja, asiakkaanEdustaja, allekirjoitustapa);
 		if (validointivirhe != null) {
 			redirectAttributes.addFlashAttribute("virhe", validointivirhe);
+			redirectAttributes.addFlashAttribute("avaaSopimuslomake", true);
+			redirectAttributes.addFlashAttribute("sopimusLomake",
+					java.util.Map.of(
+							"palveluntarjoajanNimi", palveluntarjoajanNimi,
+							"palveluntarjoajanYTunnus", palveluntarjoajanYTunnus,
+							"palveluntarjoajanOsoite", palveluntarjoajanOsoite,
+							"sopimuksenKohdeJaSisalto", sopimuksenKohdeJaSisalto,
+							"hintaJaMaksuehdot", hintaJaMaksuehdot,
+							"aloituspaiva", aloituspaiva.toString(),
+							"palveluntarjoajanEdustaja", palveluntarjoajanEdustaja,
+							"asiakkaanEdustaja", asiakkaanEdustaja,
+							"allekirjoitustapa", allekirjoitustapa));
 			return "redirect:/asiakas/" + asiakasId;
 		}
 

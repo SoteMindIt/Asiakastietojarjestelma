@@ -1160,36 +1160,37 @@
 											<div class="col-md-6">
 												<label class="form-label fw-bold small" for="sopimusPalveluntarjoaja">Palveluntarjoaja *</label>
 												<input id="sopimusPalveluntarjoaja" class="form-control" name="palveluntarjoajanNimi"
-													value="<c:out value='${yritystiedot.nimi}'/>" maxlength="150" required>
+													value="<c:out value='${not empty sopimusLomake ? sopimusLomake.palveluntarjoajanNimi : yritystiedot.nimi}'/>" maxlength="150" required>
 											</div>
 											<div class="col-md-6">
 												<label class="form-label fw-bold small" for="sopimusYTunnus">Palveluntarjoajan Y-tunnus *</label>
 												<input id="sopimusYTunnus" class="form-control" name="palveluntarjoajanYTunnus"
-													value="<c:out value='${yritystiedot.yTunnus}'/>" maxlength="20" required>
+													value="<c:out value='${not empty sopimusLomake ? sopimusLomake.palveluntarjoajanYTunnus : yritystiedot.yTunnus}'/>" maxlength="20" required>
 											</div>
 											<div class="col-12">
 												<label class="form-label fw-bold small" for="sopimusOsoite">Palveluntarjoajan osoite *</label>
 												<input id="sopimusOsoite" class="form-control" name="palveluntarjoajanOsoite"
-													value="<c:out value='${yritystiedot.osoite}'/>" maxlength="250" required>
+													value="<c:out value='${not empty sopimusLomake ? sopimusLomake.palveluntarjoajanOsoite : yritystiedot.osoite}'/>" maxlength="250" required>
 											</div>
 											<div class="col-12">
 												<label class="form-label fw-bold small" for="sopimusKohdeJaSisalto">2. Sopimuksen kohde ja sisältö *</label>
 												<textarea id="sopimusKohdeJaSisalto" class="form-control" name="sopimuksenKohdeJaSisalto"
-													rows="5" maxlength="5000" required></textarea>
+													rows="5" maxlength="5000" required><c:out value="${sopimusLomake.sopimuksenKohdeJaSisalto}" /></textarea>
 											</div>
 											<div class="col-12">
 												<label class="form-label fw-bold small" for="sopimusHintaJaMaksuehdot">3. Palvelun hinta ja maksuehdot *</label>
 												<textarea id="sopimusHintaJaMaksuehdot" class="form-control" name="hintaJaMaksuehdot"
-													rows="5" maxlength="5000" required></textarea>
+													rows="5" maxlength="5000" required><c:out value="${sopimusLomake.hintaJaMaksuehdot}" /></textarea>
 											</div>
 											<div class="col-md-4">
 												<label class="form-label fw-bold small" for="sopimusAloituspaiva">Sopimus alkaa *</label>
 												<input id="sopimusAloituspaiva" class="form-control" type="date" name="aloituspaiva"
-													value="${sopimusPaivamaara}" required>
+													value="${not empty sopimusLomake ? sopimusLomake.aloituspaiva : sopimusPaivamaara}" required>
 											</div>
 											<div class="col-md-4">
 												<label class="form-label fw-bold small" for="sopimusEdustaja">Asiakkaan edustaja *</label>
 												<input id="sopimusEdustaja" class="form-control" name="asiakkaanEdustaja"
+													value="<c:out value='${sopimusLomake.asiakkaanEdustaja}'/>"
 													list="sopimusYhteyshenkilot" maxlength="150" required>
 												<datalist id="sopimusYhteyshenkilot">
 													<c:forEach var="yhteyshenkilo" items="${yhteyshenkilot}">
@@ -1200,19 +1201,21 @@
 											<div class="col-md-6">
 												<label class="form-label fw-bold small" for="sopimusOmaEdustaja">Palveluntarjoajan edustaja *</label>
 												<input id="sopimusOmaEdustaja" class="form-control" name="palveluntarjoajanEdustaja"
-													value="<c:out value='${palveluntarjoajanEdustaja}'/>" maxlength="150" required>
+													value="<c:out value='${not empty sopimusLomake ? sopimusLomake.palveluntarjoajanEdustaja : palveluntarjoajanEdustaja}'/>" maxlength="150" required>
 											</div>
 											<div class="col-12">
 												<fieldset>
 													<legend class="form-label fw-bold small">Allekirjoitustapa *</legend>
 													<div class="form-check">
 														<input class="form-check-input" type="radio" name="allekirjoitustapa"
-															id="sopimusPaperinen" value="paperinen" checked>
+															id="sopimusPaperinen" value="paperinen"
+															${empty sopimusLomake || sopimusLomake.allekirjoitustapa == 'paperinen' ? 'checked' : ''}>
 														<label class="form-check-label" for="sopimusPaperinen">Kaksi paperikappaletta</label>
 													</div>
 													<div class="form-check">
 														<input class="form-check-input" type="radio" name="allekirjoitustapa"
-															id="sopimusSahkoinen" value="sahkoinen">
+															id="sopimusSahkoinen" value="sahkoinen"
+															${sopimusLomake.allekirjoitustapa == 'sahkoinen' ? 'checked' : ''}>
 														<label class="form-check-label" for="sopimusSahkoinen">Sähköinen allekirjoitus</label>
 													</div>
 												</fieldset>
@@ -2170,6 +2173,13 @@
 								asiakasMyyntihintaInput.value = valittuTuote.dataset.hinta || '';
 							});
 						}
+
+						<c:if test="${avaaSopimuslomake}">
+							var sopimusModalElement = document.getElementById('lisaaSopimusModal');
+							if (sopimusModalElement) {
+								new bootstrap.Modal(sopimusModalElement).show();
+							}
+						</c:if>
 
 						const yhElement = document.getElementById('muokkaaYhModal');
 						const yhModalOlio = yhElement ? new bootstrap.Modal(yhElement) : null;
