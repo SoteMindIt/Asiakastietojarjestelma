@@ -418,30 +418,34 @@ public class TarjousController {
 		}
 		document.add(riviTaulu);
 
-		document.add(new com.lowagie.text.Paragraph("Yksikkökohtaiset summat:", alaOtsikkoFontti));
-		com.lowagie.text.pdf.PdfPTable yksikkoTaulu = new com.lowagie.text.pdf.PdfPTable(4);
-		yksikkoTaulu.setWidthPercentage(100);
-		yksikkoTaulu.setSpacingAfter(15);
-		String[] yksikkoOtsikot = { "Yksikkö", "Veroton", "ALV", "Verollinen" };
-		for (String otsikkoTeksti : yksikkoOtsikot) {
-			com.lowagie.text.pdf.PdfPCell solu = new com.lowagie.text.pdf.PdfPCell(
-					new com.lowagie.text.Paragraph(otsikkoTeksti, lihavoituTeksti));
-			solu.setBackgroundColor(java.awt.Color.LIGHT_GRAY);
-			solu.setPadding(6);
-			yksikkoTaulu.addCell(solu);
+		java.util.Map<fi.sotemindit.astori.model.TuoteYksikko, Tarjous.YksikkoYhteenveto> yksikkoYhteenvedot =
+				tarjous.getYksikkoYhteenvedot();
+		if (yksikkoYhteenvedot.size() > 1) {
+			document.add(new com.lowagie.text.Paragraph("Yksikkökohtaiset summat:", alaOtsikkoFontti));
+			com.lowagie.text.pdf.PdfPTable yksikkoTaulu = new com.lowagie.text.pdf.PdfPTable(4);
+			yksikkoTaulu.setWidthPercentage(100);
+			yksikkoTaulu.setSpacingAfter(15);
+			String[] yksikkoOtsikot = { "Yksikkö", "Veroton", "ALV", "Verollinen" };
+			for (String otsikkoTeksti : yksikkoOtsikot) {
+				com.lowagie.text.pdf.PdfPCell solu = new com.lowagie.text.pdf.PdfPCell(
+						new com.lowagie.text.Paragraph(otsikkoTeksti, lihavoituTeksti));
+				solu.setBackgroundColor(java.awt.Color.LIGHT_GRAY);
+				solu.setPadding(6);
+				yksikkoTaulu.addCell(solu);
+			}
+			for (java.util.Map.Entry<fi.sotemindit.astori.model.TuoteYksikko, Tarjous.YksikkoYhteenveto> entry
+					: yksikkoYhteenvedot.entrySet()) {
+				Tarjous.YksikkoYhteenveto yhteenveto = entry.getValue();
+				yksikkoTaulu.addCell(new com.lowagie.text.Phrase(entry.getKey().getLyhenne(), tekstiFontti));
+				yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
+						String.format("%.2f €", yhteenveto.getVerotonYhteensa()), tekstiFontti));
+				yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
+						String.format("%.2f €", yhteenveto.getAlvYhteensa()), tekstiFontti));
+				yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
+						String.format("%.2f €", yhteenveto.getVerollinenYhteensa()), tekstiFontti));
+			}
+			document.add(yksikkoTaulu);
 		}
-		for (java.util.Map.Entry<fi.sotemindit.astori.model.TuoteYksikko, Tarjous.YksikkoYhteenveto> entry
-				: tarjous.getYksikkoYhteenvedot().entrySet()) {
-			Tarjous.YksikkoYhteenveto yhteenveto = entry.getValue();
-			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(entry.getKey().getLyhenne(), tekstiFontti));
-			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
-					String.format("%.2f €", yhteenveto.getVerotonYhteensa()), tekstiFontti));
-			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
-					String.format("%.2f €", yhteenveto.getAlvYhteensa()), tekstiFontti));
-			yksikkoTaulu.addCell(new com.lowagie.text.Phrase(
-					String.format("%.2f €", yhteenveto.getVerollinenYhteensa()), tekstiFontti));
-		}
-		document.add(yksikkoTaulu);
 
 		// 5. YHTEENVETOLAATIKKO
 		com.lowagie.text.pdf.PdfPTable summaTaulu = new com.lowagie.text.pdf.PdfPTable(2);

@@ -281,21 +281,22 @@
 										➕ Lisää uusi rivi
 									</button>
 
-									<div class="summary-box border shadow-sm bg-light p-3 rounded-3"
-										style="min-width: 300px;">
-										<div id="summa-yksikoittain" class="border-bottom pb-2 mb-2"></div>
-										<div class="d-flex justify-content-between mb-1 small text-secondary">
-											<span>Veroton yhteensä:</span>
-											<span id="summa-veroton" class="fw-bold text-dark">0,00 €</span>
-										</div>
-										<div class="d-flex justify-content-between mb-2 small text-secondary">
-											<span>ALV yhteensä:</span>
-											<span id="summa-alv" class="fw-bold text-dark">0,00 €</span>
-										</div>
-										<div class="d-flex justify-content-between border-top pt-2">
-											<span class="fw-bold text-dark h6 mb-0">Loppusumma:</span>
-											<span id="summa-verollinen" class="fw-bold text-success h5 mb-0">0,00
-												€</span>
+									<div class="d-flex flex-wrap justify-content-end gap-3">
+										<div id="summa-yksikoittain" class="d-flex flex-wrap gap-3"></div>
+										<div class="summary-box border shadow-sm bg-light p-3 rounded-3"
+											style="min-width: 300px;">
+											<div class="d-flex justify-content-between mb-1 small text-secondary">
+												<span>Veroton yhteensä:</span>
+												<span id="summa-veroton" class="fw-bold text-dark">0,00 €</span>
+											</div>
+											<div class="d-flex justify-content-between mb-2 small text-secondary">
+												<span>ALV yhteensä:</span>
+												<span id="summa-alv" class="fw-bold text-dark">0,00 €</span>
+											</div>
+											<div class="d-flex justify-content-between border-top pt-2">
+												<span class="fw-bold text-dark h6 mb-0">Loppusumma:</span>
+												<span id="summa-verollinen" class="fw-bold text-success h5 mb-0">0,00 €</span>
+											</div>
 										</div>
 									</div>
 								</div>
@@ -367,15 +368,40 @@
 						var verollinenYhteensa = verotonYhteensa + alvYhteensa;
 						var yksikkoYhteenvetoElementti = document.getElementById('summa-yksikoittain');
 						yksikkoYhteenvetoElementti.innerHTML = '';
-						Object.keys(yksikkoYhteenvedot).forEach(function (yksikko) {
-							var summa = yksikkoYhteenvedot[yksikko];
-							var rivi = document.createElement('div');
-							rivi.className = 'small text-secondary mb-1';
-							rivi.textContent = summa.nimi + ': veroton ' + summa.veroton.toFixed(2).replace('.', ',')
-								+ ' €, ALV ' + summa.alv.toFixed(2).replace('.', ',') + ' €, yhteensä '
-								+ (summa.veroton + summa.alv).toFixed(2).replace('.', ',') + ' €';
-							yksikkoYhteenvetoElementti.appendChild(rivi);
-						});
+						var yksikot = Object.keys(yksikkoYhteenvedot);
+						if (yksikot.length > 1) {
+							yksikot.forEach(function (yksikko) {
+								var summa = yksikkoYhteenvedot[yksikko];
+								var kortti = document.createElement('div');
+								kortti.className = 'summary-box border shadow-sm bg-light p-3 rounded-3';
+								kortti.style.minWidth = '280px';
+
+								var otsikko = document.createElement('div');
+								otsikko.className = 'small fw-bold text-secondary mb-2';
+								otsikko.textContent = 'Yhteensä: ' + summa.nimi;
+								kortti.appendChild(otsikko);
+
+								var verotonRivi = document.createElement('div');
+								verotonRivi.className = 'd-flex justify-content-between mb-1 small text-secondary';
+								verotonRivi.innerHTML = '<span>Veroton yhteensä:</span><span class="fw-bold text-dark"></span>';
+								verotonRivi.lastChild.textContent = summa.veroton.toFixed(2).replace('.', ',') + ' €';
+								kortti.appendChild(verotonRivi);
+
+								var alvRivi = document.createElement('div');
+								alvRivi.className = 'd-flex justify-content-between mb-2 small text-secondary';
+								alvRivi.innerHTML = '<span>ALV yhteensä:</span><span class="fw-bold text-dark"></span>';
+								alvRivi.lastChild.textContent = summa.alv.toFixed(2).replace('.', ',') + ' €';
+								kortti.appendChild(alvRivi);
+
+								var verollinenRivi = document.createElement('div');
+								verollinenRivi.className = 'd-flex justify-content-between border-top pt-2';
+								verollinenRivi.innerHTML = '<span class="fw-bold text-dark h6 mb-0">Loppusumma:</span><span class="fw-bold text-success h5 mb-0"></span>';
+								verollinenRivi.lastChild.textContent = (summa.veroton + summa.alv)
+									.toFixed(2).replace('.', ',') + ' €';
+								kortti.appendChild(verollinenRivi);
+								yksikkoYhteenvetoElementti.appendChild(kortti);
+							});
+						}
 
 						// Päivitetään summat käyttöliittymään suomalaisella muotoilulla
 						document.getElementById('summa-veroton').innerText = verotonYhteensa

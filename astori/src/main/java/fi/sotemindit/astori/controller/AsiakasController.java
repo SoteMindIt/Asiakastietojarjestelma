@@ -184,16 +184,23 @@ public class AsiakasController {
 		}
 
 		String hakusana = siistiHakusana(haku);
+		Potilastietojarjestelma valittuJarjestelma = valittuPotilastietojarjestelma(jarjestelma);
 		Page<Asiakas> asiakasTulos = asiakasRepository.haeSuodattimilla(
 				istuntoTunnus, valittuAsiakkaanTila(tila), valittuHyvinvointialue(alue),
-				valittuPotilastietojarjestelma(jarjestelma), kotihoito,
+				valittuJarjestelma, kotihoito,
 				asumispalvelu, hakusana == null ? "" : hakusana, Pageable.unpaged());
-		List<Asiakas> asiakkaat = asiakasTulos.getContent();
+		List<Asiakas> asiakkaat = asiakasTulos.getContent().stream()
+				.filter(asiakas -> valittuJarjestelma == null
+						|| asiakas.getPotilastietojarjestelmat().contains(valittuJarjestelma))
+				.toList();
 		byte[] pdf = asiakasTulostePdfPalvelu.luoPdf(asiakkaat);
 		HttpHeaders otsakkeet = new HttpHeaders();
 		otsakkeet.setContentType(MediaType.APPLICATION_PDF);
 		otsakkeet.setContentDisposition(ContentDisposition.attachment().filename("asiakkaat.pdf").build());
 		otsakkeet.setContentLength(pdf.length);
+		otsakkeet.setCacheControl("no-store, no-cache, must-revalidate");
+		otsakkeet.setPragma("no-cache");
+		otsakkeet.setExpires(0);
 		return new ResponseEntity<>(pdf, otsakkeet, HttpStatus.OK);
 	}
 
@@ -455,11 +462,12 @@ public class AsiakasController {
 					"Sopimuksen voi luoda vain aktiiviselle asiakkaalle.");
 			return "redirect:/asiakas/" + asiakasId;
 		}
-		if (!kelvollisetSopimustiedot(palveluntarjoajanNimi, palveluntarjoajanYTunnus,
+		String validointivirhe = tarkistaSopimustiedot(palveluntarjoajanNimi, palveluntarjoajanYTunnus,
 				palveluntarjoajanOsoite, asiakas.getNimi(), asiakas.getyTunnus(),
 				muodostaAsiakkaanOsoite(asiakas), sopimuksenKohdeJaSisalto, hintaJaMaksuehdot,
-				palveluntarjoajanEdustaja, asiakkaanEdustaja, allekirjoitustapa)) {
-			redirectAttributes.addFlashAttribute("virhe", "Tarkista sopimuksen lomaketiedot.");
+				palveluntarjoajanEdustaja, asiakkaanEdustaja, allekirjoitustapa);
+		if (validointivirhe != null) {
+			redirectAttributes.addFlashAttribute("virhe", validointivirhe);
 			return "redirect:/asiakas/" + asiakasId;
 		}
 
@@ -536,11 +544,12 @@ public class AsiakasController {
 
 		Asiakas asiakas = haeOmistettuAsiakas(asiakasId, istuntoTunnus);
 		Liitetiedosto sopimus = haeOmistettuSopimus(asiakasId, sopimusId);
-		if (!kelvollisetSopimustiedot(palveluntarjoajanNimi, palveluntarjoajanYTunnus,
+		String validointivirhe = tarkistaSopimustiedot(palveluntarjoajanNimi, palveluntarjoajanYTunnus,
 				palveluntarjoajanOsoite, asiakkaanNimi, asiakkaanYTunnus, asiakkaanOsoite,
 				sopimuksenKohdeJaSisalto, hintaJaMaksuehdot,
-				palveluntarjoajanEdustaja, asiakkaanEdustaja, allekirjoitustapa)) {
-			redirectAttributes.addFlashAttribute("virhe", "Tarkista sopimuksen lomaketiedot.");
+				palveluntarjoajanEdustaja, asiakkaanEdustaja, allekirjoitustapa);
+		if (validointivirhe != null) {
+			redirectAttributes.addFlashAttribute("virhe", validointivirhe);
 			return "redirect:/asiakas/" + asiakasId + "/sopimus/" + sopimusId + "/muokkaa";
 		}
 
@@ -645,21 +654,41 @@ public class AsiakasController {
 		return tiedostonNimi.isEmpty() || tiedostonNimi.length() > 255 ? null : tiedostonNimi;
 	}
 
-	private boolean kelvollisetSopimustiedot(String palveluntarjoajanNimi, String palveluntarjoajanYTunnus,
+	private String tarkistaSopimustiedot(String palveluntarjoajanNimi, String palveluntarjoajanYTunnus,
 			String palveluntarjoajanOsoite, String asiakkaanNimi, String asiakkaanYTunnus, String asiakkaanOsoite,
 			String sopimuksenKohdeJaSisalto, String hintaJaMaksuehdot,
 			String palveluntarjoajanEdustaja, String asiakkaanEdustaja, String allekirjoitustapa) {
-		return Set.of("paperinen", "sahkoinen").contains(allekirjoitustapa)
-				&& onKelvollinenTeksti(palveluntarjoajanNimi, 150)
-				&& onKelvollinenTeksti(palveluntarjoajanYTunnus, 20)
-				&& onKelvollinenTeksti(palveluntarjoajanOsoite, 250)
-				&& onKelvollinenValinnainenTeksti(asiakkaanNimi, 150)
-				&& onKelvollinenValinnainenTeksti(asiakkaanYTunnus, 20)
-				&& onKelvollinenValinnainenTeksti(asiakkaanOsoite, 250)
-				&& onKelvollinenTeksti(sopimuksenKohdeJaSisalto, 5000)
-				&& onKelvollinenTeksti(hintaJaMaksuehdot, 5000)
-				&& onKelvollinenTeksti(palveluntarjoajanEdustaja, 150)
-				&& onKelvollinenTeksti(asiakkaanEdustaja, 150);
+		if (!onKelvollinenTeksti(palveluntarjoajanNimi, 150)) {
+			return "Tarkista palveluntarjoajan nimi.";
+		}
+		if (!onKelvollinenTeksti(palveluntarjoajanOsoite, 250)) {
+			return "Tarkista palveluntarjoajan osoite.";
+		}
+		if (!onKelvollinenValinnainenTeksti(asiakkaanNimi, 150)) {
+			return "Asiakkaan nimi on liian pitkä.";
+		}
+		if (!onKelvollinenValinnainenTeksti(asiakkaanYTunnus, 20)) {
+			return "Asiakkaan Y-tunnus on liian pitkä.";
+		}
+		if (!onKelvollinenValinnainenTeksti(asiakkaanOsoite, 250)) {
+			return "Asiakkaan osoite on liian pitkä.";
+		}
+		if (!onKelvollinenTeksti(sopimuksenKohdeJaSisalto, 5000)) {
+			return "Täytä sopimuksen kohde ja sisältö.";
+		}
+		if (!onKelvollinenTeksti(hintaJaMaksuehdot, 5000)) {
+			return "Täytä palvelun hinta ja maksuehdot.";
+		}
+		if (!onKelvollinenTeksti(palveluntarjoajanEdustaja, 150)) {
+			return "Täytä palveluntarjoajan edustaja.";
+		}
+		if (!onKelvollinenTeksti(asiakkaanEdustaja, 150)) {
+			return "Täytä asiakkaan edustaja.";
+		}
+		if (!Set.of("paperinen", "sahkoinen").contains(allekirjoitustapa)) {
+			return "Valitse sopimuksen allekirjoitustapa.";
+		}
+		return null;
 	}
 
 	private String arvoTaiTyhja(String arvo) {

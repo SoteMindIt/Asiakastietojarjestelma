@@ -93,20 +93,22 @@
 							</c:forEach>
 						</tbody>
 						<tfoot>
-							<c:forEach var="yksikkoYhteenveto" items="${tarjous.yksikkoYhteenvedot}">
-								<tr class="table-light">
-									<th colspan="4" class="text-end">Veroton yhteensä (${yksikkoYhteenveto.key.lyhenne})</th>
-									<td colspan="2" class="text-end"><fmt:formatNumber value="${yksikkoYhteenveto.value.verotonYhteensa}" type="currency" currencySymbol="€" /></td>
-								</tr>
-								<tr class="table-light">
-									<th colspan="4" class="text-end">ALV yhteensä (${yksikkoYhteenveto.key.lyhenne})</th>
-									<td colspan="2" class="text-end"><fmt:formatNumber value="${yksikkoYhteenveto.value.alvYhteensa}" type="currency" currencySymbol="€" /></td>
-								</tr>
-								<tr class="table-light fw-bold">
-									<th colspan="4" class="text-end">Verollinen yhteensä (${yksikkoYhteenveto.key.lyhenne})</th>
-									<td colspan="2" class="text-end"><fmt:formatNumber value="${yksikkoYhteenveto.value.verollinenYhteensa}" type="currency" currencySymbol="€" /></td>
-								</tr>
-							</c:forEach>
+							<c:if test="${tarjous.yksikkoYhteenvedot.size() > 1}">
+								<c:forEach var="yksikkoYhteenveto" items="${tarjous.yksikkoYhteenvedot}">
+									<tr class="table-light">
+										<th colspan="4" class="text-end">Veroton yhteensä (${yksikkoYhteenveto.key.lyhenne})</th>
+										<td colspan="2" class="text-end"><fmt:formatNumber value="${yksikkoYhteenveto.value.verotonYhteensa}" type="currency" currencySymbol="€" /></td>
+									</tr>
+									<tr class="table-light">
+										<th colspan="4" class="text-end">ALV yhteensä (${yksikkoYhteenveto.key.lyhenne})</th>
+										<td colspan="2" class="text-end"><fmt:formatNumber value="${yksikkoYhteenveto.value.alvYhteensa}" type="currency" currencySymbol="€" /></td>
+									</tr>
+									<tr class="table-light fw-bold">
+										<th colspan="4" class="text-end">Verollinen yhteensä (${yksikkoYhteenveto.key.lyhenne})</th>
+										<td colspan="2" class="text-end"><fmt:formatNumber value="${yksikkoYhteenveto.value.verollinenYhteensa}" type="currency" currencySymbol="€" /></td>
+									</tr>
+								</c:forEach>
+							</c:if>
 							<tr><th colspan="4" class="text-end">Veroton yhteensä</th><td colspan="2" class="text-end"><fmt:formatNumber value="${tarjous.verotonYhteensa}" type="currency" currencySymbol="€" /></td></tr>
 							<tr><th colspan="4" class="text-end">ALV yhteensä</th><td colspan="2" class="text-end"><fmt:formatNumber value="${tarjous.alvYhteensa}" type="currency" currencySymbol="€" /></td></tr>
 							<tr class="table-success"><th colspan="4" class="text-end">Verollinen yhteensä</th><td colspan="2" class="text-end fw-bold"><fmt:formatNumber value="${tarjous.verollinenYhteensa}" type="currency" currencySymbol="€" /></td></tr>
